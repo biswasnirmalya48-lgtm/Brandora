@@ -125,14 +125,13 @@ Done:
 - [x] Supabase project in Mumbai (`ap-south-1`) with `bookmarks` and `research_queries` tables
 - [x] `/api/status` shows `ai: true, database: true, databaseOk: true`
 - [x] Research history and bookmark sync work against the live database
+- [x] MIT license
 
 Still to do:
 
 - [ ] Add screenshots to this README
 - [ ] Founder photos: 29 of 58 founders have a photo; the rest show an initial placeholder
 - [ ] More content: only 9 brands are in the archive; add more journeys, stories and objects
-- [ ] Add a LICENSE file if the repo should have one
-
 ## Author
 
 **Nirmalya Biswas**
