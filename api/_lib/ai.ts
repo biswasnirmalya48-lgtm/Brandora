@@ -173,7 +173,9 @@ export async function aiRewrite(question: string, mode: AnswerMode, base: Resear
           { role: 'user', content: userMessage },
         ],
         temperature: 0.3,
-        max_tokens: 900,
+        max_tokens: 2000,
+        response_format: { type: 'json_object' },
+        ...(/gpt-oss/i.test(MODEL) ? { reasoning_effort: 'low' } : {}),
       }),
       signal: AbortSignal.timeout(24000),
     });
