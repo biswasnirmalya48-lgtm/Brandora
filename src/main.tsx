@@ -24,6 +24,7 @@ import './styles/pages-detail.css';
 import './styles/pages-more.css';
 import './styles/cloud.css';
 import './styles/responsive.css';
+import './styles/simple.css';
 
 import App from './App';
 

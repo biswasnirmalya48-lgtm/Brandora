@@ -2,6 +2,7 @@ import { STORIES, brandBySlug } from '../data';
 import { Page } from '../components/Page';
 import { AnimatedHeading, Reveal } from '../components/Reveal';
 import { StoryCard } from '../components/StoryCard';
+import { NextLink } from '../components/NextLink';
 
 export function StoriesPage() {
   const [lead, ...rest] = STORIES;
@@ -41,6 +42,7 @@ export function StoriesPage() {
           </div>
         </div>
       </section>
+      <NextLink to="/researcher" label="Ask a question" />
     </Page>
   );
 }

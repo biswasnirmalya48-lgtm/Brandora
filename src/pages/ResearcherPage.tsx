@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
-import { SUGGESTED_QUESTIONS, type AnswerMode, type ResearchAnswer } from '../lib/researcher';
+import { SUGGESTED_QUESTIONS, type ResearchAnswer } from '../lib/researcher';
 import {
   askResearcher,
   fetchResearchHistory,
@@ -10,30 +10,17 @@ import {
   type HistoryItem,
   type ServerStatus,
 } from '../lib/cloud';
-import { brandBySlug } from '../data';
-import { imgSrc } from '../data/images';
 import { Page } from '../components/Page';
 import { AnimatedHeading } from '../components/Reveal';
 import { Icon } from '../components/Icon';
+import { NextLink } from '../components/NextLink';
+
+const MODE = 'simple' as const;
+const EXAMPLES = SUGGESTED_QUESTIONS.slice(0, 3);
 
 type Message =
   | { id: number; role: 'user'; text: string }
   | { id: number; role: 'assistant'; answer: ResearchAnswer; engine: AnswerEngine; notice?: string };
-
-function EvidenceBadge({ kind }: { kind: 'verified' | 'interpretation' | 'hypothesis' | 'deeper' }) {
-  const map = {
-    verified: { icon: 'check' as const, label: 'Verified in the archive' },
-    interpretation: { icon: 'book' as const, label: 'Interpretation' },
-    hypothesis: { icon: 'sparkle' as const, label: 'Hypothesis — not a fact' },
-    deeper: { icon: 'info' as const, label: 'Going deeper' },
-  };
-  const item = map[kind];
-  return (
-    <span className={`evidence-badge evidence-badge--${kind}`}>
-      <Icon name={item.icon} size={13} /> {item.label}
-    </span>
-  );
-}
 
 function EngineTag({ engine }: { engine: AnswerEngine }) {
   return (
@@ -46,20 +33,16 @@ function EngineTag({ engine }: { engine: AnswerEngine }) {
 
 function AnswerLetter({
   answer,
-  mode,
   engine,
   notice,
   onAsk,
 }: {
   answer: ResearchAnswer;
-  mode: AnswerMode;
   engine: AnswerEngine;
   notice?: string;
   onAsk: (question: string) => void;
 }) {
-  const simple = mode === 'simple';
-  const verified = simple ? answer.verified.slice(0, 2) : answer.verified;
-  const cardBrand = answer.card ? brandBySlug(answer.card.brandSlug) : undefined;
+  const facts = answer.verified.slice(0, 3);
 
   return (
     <article className="research-letter">
@@ -68,7 +51,7 @@ function AnswerLetter({
           <Icon name="landmark" size={18} />
         </span>
         <div>
-          <p className="eyebrow">The Researcher answers</p>
+          <p className="eyebrow">The answer</p>
           <h3 className="research-letter__title">{answer.title}</h3>
           <EngineTag engine={engine} />
         </div>
@@ -80,85 +63,28 @@ function AnswerLetter({
         </p>
       )}
 
-      <p className="research-letter__lead">{simple ? answer.brief : answer.lead}</p>
+      <p className="research-letter__lead">{answer.lead}</p>
 
-      {verified.length > 0 && (
+      {facts.length > 0 && (
         <section className="research-block" aria-label="Verified in the archive">
           <h4 className="research-block__heading">
-            <EvidenceBadge kind="verified" />
+            <span className="research-label">Verified in the archive</span>
           </h4>
           <ul className="research-facts">
-            {verified.map((line, index) => (
+            {facts.map((line, index) => (
               <li key={index}>{line}</li>
             ))}
           </ul>
-          {simple && answer.verified.length > verified.length && (
-            <p className="research-hint">
-              Advanced mode shows {answer.verified.length - verified.length} more archive{' '}
-              {answer.verified.length - verified.length === 1 ? 'record' : 'records'}.
-            </p>
-          )}
-        </section>
-      )}
-
-      {!simple && answer.interpretation && (
-        <section className="research-block" aria-label="Interpretation">
-          <h4 className="research-block__heading">
-            <EvidenceBadge kind="interpretation" />
-          </h4>
-          <p>{answer.interpretation.replace(/^Interpretation:\s*/i, '')}</p>
         </section>
       )}
 
       {answer.hypothesis && (
-        <section className="research-block research-block--hypothesis" aria-label="Hypothetical scenario">
+        <section className="research-block research-block--hypothesis" aria-label="Hypothesis">
           <h4 className="research-block__heading">
-            <EvidenceBadge kind="hypothesis" />
+            <span className="research-label">Hypothesis — not a fact</span>
           </h4>
           <p>{answer.hypothesis}</p>
         </section>
-      )}
-
-      {!simple && answer.deeper && answer.deeper.length > 0 && (
-        <section className="research-block" aria-label="Going deeper">
-          <h4 className="research-block__heading">
-            <EvidenceBadge kind="deeper" />
-          </h4>
-          {answer.deeper.map((line, index) => (
-            <p key={index}>{line}</p>
-          ))}
-        </section>
-      )}
-
-      {simple && !answer.hypothesis && (
-        <p className="research-hint">
-          Simple mode shows the short answer and two archive records. Choose <strong>Advanced</strong> above for the fuller
-          explanation, interpretation and context.
-        </p>
-      )}
-
-      {answer.card && cardBrand && (
-        <aside className="context-card" aria-label="Historical context card">
-          <div className="context-card__media">
-            <img src={imgSrc(answer.card.image)} alt="" loading="lazy" decoding="async" />
-          </div>
-          <div className="context-card__body">
-            <p className="eyebrow">Context card</p>
-            <h4 className="context-card__title">{answer.card.title}</h4>
-            <p className="context-card__sub">{answer.card.subtitle}</p>
-            <dl className="context-card__facts">
-              {answer.card.facts.map((fact) => (
-                <div key={fact.label}>
-                  <dt>{fact.label}</dt>
-                  <dd>{fact.value}</dd>
-                </div>
-              ))}
-            </dl>
-            <Link to={`/brand/${answer.card.brandSlug}`} className="text-link">
-              Open the full story <Icon name="arrowRight" size={16} />
-            </Link>
-          </div>
-        </aside>
       )}
 
       {answer.links && answer.links.length > 0 && (
@@ -177,7 +103,7 @@ function AnswerLetter({
             <span className="research-label">Sources</span>
           </h4>
           <ul className="sources-list">
-            {answer.sources.map((source) => (
+            {answer.sources.slice(0, 3).map((source) => (
               <li key={source.url}>
                 <a href={source.url} target="_blank" rel="noreferrer noopener">
                   {source.label} <Icon name="external" size={13} className="inline-icon" />
@@ -192,7 +118,7 @@ function AnswerLetter({
         <div className="research-followups">
           <p className="eyebrow">Ask a follow-up</p>
           <div className="chip-row">
-            {answer.followUps.map((question) => (
+            {answer.followUps.slice(0, 2).map((question) => (
               <button key={question} type="button" className="chip chip--question" onClick={() => onAsk(question)}>
                 {question} <Icon name="arrowRight" size={14} />
               </button>
@@ -205,7 +131,6 @@ function AnswerLetter({
 }
 
 export function ResearcherPage() {
-  const [mode, setMode] = useState<AnswerMode>('simple');
   const [input, setInput] = useState('');
   const [messages, setMessages] = useState<Message[]>([]);
   const [pending, setPending] = useState(false);
@@ -242,7 +167,7 @@ export function ResearcherPage() {
     setPending(true);
     scrollToEnd();
 
-    const result = await askResearcher(question, mode);
+    const result = await askResearcher(question, MODE);
     setMessages((prev) => [
       ...prev,
       { id: ++idRef.current, role: 'assistant', answer: result.answer, engine: result.engine, notice: result.notice },
@@ -251,7 +176,7 @@ export function ResearcherPage() {
     setPendingQuestion('');
     setHistory((prev) =>
       [
-        { id: Date.now(), question, mode, engine: result.engine, createdAt: new Date().toISOString() },
+        { id: Date.now(), question, mode: MODE, engine: result.engine, createdAt: new Date().toISOString() },
         ...prev.filter((item) => item.question !== question),
       ].slice(0, 6),
     );
@@ -273,78 +198,29 @@ export function ResearcherPage() {
     <Page className="researcher-page">
       <header className="page-hero page-hero--researcher">
         <div className="container page-hero__inner">
-          <p className="eyebrow">The research desk</p>
+          <p className="eyebrow">Ask</p>
           <AnimatedHeading as="h1" text="Ask the archive" className="page-hero__title" />
-          <p className="page-hero__lede">
-            A research assistant for business history. Ask about a company, a founder, a product or a decision. Every answer comes
-            from the Brandora archive, with its sources, and separates verified facts from interpretation and hypothesis.
-            {aiOn && ' An AI assistant writes the explanation from the archive records.'}
-          </p>
-          <div className="evidence-legend" aria-label="How to read an answer">
-            <div className="evidence-legend__item">
-              <EvidenceBadge kind="verified" />
-              <p>Facts and dates recorded in the archive, with a source you can open.</p>
-            </div>
-            <div className="evidence-legend__item">
-              <EvidenceBadge kind="interpretation" />
-              <p>A reading of the evidence. Reasonable people may read it differently.</p>
-            </div>
-            <div className="evidence-legend__item">
-              <EvidenceBadge kind="hypothesis" />
-              <p>An imagined alternative. It is clearly labelled and cannot be proved.</p>
-            </div>
-          </div>
+          <p className="page-hero__lede">Ask about a company, founder or decision. Answers come from the archive, with links.</p>
         </div>
       </header>
 
-      <section className="section section--paper researcher-section" aria-label="Research desk">
+      <section className="section section--paper researcher-section" aria-label="Ask the archive">
         <div className="container container--narrow">
           <div className="research-desk">
-            <div className="research-desk__bar">
-              <div className="research-desk__mode">
-                <span className="filter-group__label" id="mode-label">
-                  Explanation style
-                </span>
-                <div className="segmented" role="group" aria-labelledby="mode-label">
-                  <button
-                    type="button"
-                    className={`segmented__btn ${mode === 'simple' ? 'is-active' : ''}`}
-                    aria-pressed={mode === 'simple'}
-                    onClick={() => setMode('simple')}
-                  >
-                    <span className="segmented__title">Simple</span>
-                    <span className="segmented__hint">Short and clear</span>
-                  </button>
-                  <button
-                    type="button"
-                    className={`segmented__btn ${mode === 'advanced' ? 'is-active' : ''}`}
-                    aria-pressed={mode === 'advanced'}
-                    onClick={() => setMode('advanced')}
-                  >
-                    <span className="segmented__title">Advanced</span>
-                    <span className="segmented__hint">Fuller detail</span>
-                  </button>
-                </div>
-              </div>
-              {messages.length > 0 && (
+            {messages.length > 0 && (
+              <div className="research-desk__bar">
                 <button type="button" className="btn btn--ghost btn--small" onClick={newConversation}>
-                  <Icon name="close" size={16} /> New conversation
+                  <Icon name="close" size={16} /> New question
                 </button>
-              )}
-            </div>
+              </div>
+            )}
 
             {messages.length === 0 && !pending ? (
               <div className="research-welcome">
-                <p className="research-welcome__kicker">From the archivist’s desk</p>
-                <h2 className="research-welcome__title">What would you like to understand?</h2>
-                <p className="research-welcome__text">
-                  Good questions name a company, a person or a moment. You can ask “why”, “how”, “what if” or “compare”. The
-                  Researcher will show you the archive records behind its answer, and it will tell you when it is offering an
-                  interpretation rather than a fact.
-                </p>
-                <p className="eyebrow research-welcome__label">Suggested questions</p>
+                <h2 className="research-welcome__title">What do you want to know?</h2>
+                <p className="research-welcome__text">Pick a question below, or type your own.</p>
                 <div className="research-suggestions">
-                  {SUGGESTED_QUESTIONS.map((question) => (
+                  {EXAMPLES.map((question) => (
                     <button key={question} type="button" className="research-suggestion" onClick={() => ask(question)}>
                       <span>{question}</span>
                       <Icon name="arrowRight" size={17} />
@@ -355,7 +231,7 @@ export function ResearcherPage() {
                   <div className="research-recent">
                     <p className="eyebrow research-welcome__label">Your recent questions</p>
                     <div className="research-recent__list">
-                      {history.map((item) => (
+                      {history.slice(0, 3).map((item) => (
                         <button
                           key={item.id}
                           type="button"
@@ -387,13 +263,7 @@ export function ResearcherPage() {
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
                     >
-                      <AnswerLetter
-                        answer={message.answer}
-                        mode={mode}
-                        engine={message.engine}
-                        notice={message.notice}
-                        onAsk={ask}
-                      />
+                      <AnswerLetter answer={message.answer} engine={message.engine} notice={message.notice} onAsk={ask} />
                     </motion.li>
                   ),
                 )}
@@ -407,12 +277,6 @@ export function ResearcherPage() {
                       </span>
                       <span>
                         {aiOn ? 'Reading the archive' : 'Searching the archive'} for “{pendingQuestion}”…
-                        <small>
-                          {aiOn
-                            ? 'The AI assistant is writing the explanation from the archive records.'
-                            : 'Simple mode is '}
-                          {!aiOn && `${mode === 'simple' ? 'on' : 'off'}. You can change the style at any time.`}
-                        </small>
                       </span>
                     </div>
                   </li>
@@ -450,38 +314,14 @@ export function ResearcherPage() {
               </button>
             </form>
             <p className="research-composer__hint">
-              Press Enter to send, Shift + Enter for a new line. Answers are limited to the nine brand journeys in this archive.
-              {dbOn && ' Your questions are saved to your reading history on this device.'}
+              Answers come from the nine brand journeys in this archive.
+              {dbOn && ' Your questions are saved on this device.'}
             </p>
-          </div>
-
-          <div className="research-note">
-            <Icon name="info" size={20} />
-            <div>
-              <h2>How this Researcher works</h2>
-              {aiOn ? (
-                <p>
-                  The Researcher reads the same archive you can read on this site: the brand journeys, founder profiles, case
-                  studies, timelines and sources. The archive engine first gathers the records that match your question. An AI
-                  assistant{status?.model ? ` (${status.model})` : ''} then writes the explanation from those records only,
-                  following strict instructions not to add facts of its own. Verified facts, dates, sources and links always
-                  come from the archive. The AI can still miss the point of an unusual question, so always check the linked
-                  sources.
-                </p>
-              ) : (
-                <p>
-                  The Researcher is not a general chatbot and it does not search the live internet. It reads the same archive you
-                  can read on this site: the brand journeys, founder profiles, case studies, timelines and sources. It matches
-                  your question to those records and presents them in three layers: <strong>verified</strong> archive records,{' '}
-                  <strong>interpretation</strong> drawn from the lessons in the archive, and <strong>hypothesis</strong> for
-                  “what if” questions. It can miss the point of an unusual question, so always check the linked sources.
-                  {status !== undefined && ' No AI key is configured on this server, so answers come from the archive engine.'}
-                </p>
-              )}
-            </div>
           </div>
         </div>
       </section>
+
+      <NextLink to="/explore" label="Explore the brands" />
     </Page>
   );
 }

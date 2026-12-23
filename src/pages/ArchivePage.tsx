@@ -5,6 +5,7 @@ import { Page } from '../components/Page';
 import { AnimatedHeading, Reveal } from '../components/Reveal';
 import { ArchiveImage } from '../components/ArchiveImage';
 import { Icon } from '../components/Icon';
+import { NextLink } from '../components/NextLink';
 
 const KINDS = Object.keys(KIND_LABELS) as ImageKind[];
 
@@ -118,6 +119,7 @@ export function ArchivePage() {
           </div>
         </div>
       </section>
+      <NextLink to="/about" label="About the sources" />
     </Page>
   );
 }

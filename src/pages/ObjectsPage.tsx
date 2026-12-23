@@ -4,6 +4,7 @@ import { AnimatedHeading, Reveal } from '../components/Reveal';
 import { ObjectCard } from '../components/ObjectCard';
 import { Link } from 'react-router-dom';
 import { Icon } from '../components/Icon';
+import { NextLink } from '../components/NextLink';
 
 export function ObjectsPage() {
   return (
@@ -41,6 +42,7 @@ export function ObjectsPage() {
           </div>
         </div>
       </section>
+      <NextLink to="/archive" label="Visit the image archive" />
     </Page>
   );
 }

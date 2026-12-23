@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { ALL_EVENTS, ARCHIVE_STATS } from '../data';
 import { Page } from '../components/Page';
 import { AnimatedHeading } from '../components/Reveal';
 import { Timeline } from '../components/Timeline';
 import { Icon } from '../components/Icon';
+import { NextLink } from '../components/NextLink';
 
 const PERIODS = [
   { id: 'all', label: 'All years', from: -Infinity, to: Infinity },
@@ -87,26 +87,9 @@ export function TimelinePage() {
             </div>
           )}
 
-          <div className="timeline-page__links">
-            <Link to="/stories" className="explore-more__card">
-              <span className="explore-more__index">01</span>
-              <span className="explore-more__name">Read a case study</span>
-              <span className="explore-more__text">Go deeper into one turning point, with context and lessons.</span>
-              <span className="text-link">
-                All case studies <Icon name="arrowRight" size={16} />
-              </span>
-            </Link>
-            <Link to="/researcher" className="explore-more__card">
-              <span className="explore-more__index">02</span>
-              <span className="explore-more__name">Ask the Researcher</span>
-              <span className="explore-more__text">Ask a question about any company, founder or decision in the archive.</span>
-              <span className="text-link">
-                Open the research desk <Icon name="arrowRight" size={16} />
-              </span>
-            </Link>
-          </div>
         </div>
       </section>
+      <NextLink to="/stories" label="Read the case studies" />
     </Page>
   );
 }

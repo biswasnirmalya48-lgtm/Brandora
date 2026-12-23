@@ -10,6 +10,7 @@ import { ReadingBar, type ReadingChapter } from '../components/ReadingBar';
 import { BookmarkButton } from '../components/BookmarkButton';
 import { BrandCard } from '../components/BrandCard';
 import { Icon } from '../components/Icon';
+import { NextLink } from '../components/NextLink';
 
 export function StoryPage() {
   const { slug = '' } = useParams();
@@ -194,16 +195,9 @@ function StoryArticle({ story }: { story: Story }) {
               </div>
             </div>
           )}
-          <div className="story-related__more">
-            <Link to="/stories" className="btn btn--ghost">
-              <Icon name="arrowLeft" size={18} /> All case studies
-            </Link>
-            <Link to="/timeline" className="btn btn--primary">
-              Open the full timeline <Icon name="arrowRight" size={18} />
-            </Link>
-          </div>
         </div>
       </section>
+      <NextLink to="/timeline" label="Open the full timeline" />
     </Page>
   );
 }

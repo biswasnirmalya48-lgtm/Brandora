@@ -3,7 +3,6 @@ import type { Brand } from '../data/types';
 import { STATUS_LABELS } from '../data';
 import { imgSrc } from '../data/images';
 import { Icon } from './Icon';
-import { Roundel } from './Ornament';
 
 export function OutcomeTag({ brand }: { brand: Brand }) {
   return (
@@ -14,8 +13,9 @@ export function OutcomeTag({ brand }: { brand: Brand }) {
   );
 }
 
-function shortFounded(label: string): string {
-  return label.replace(/\s*\(.*$/, '');
+function foundedYear(label: string, fallback: string): string {
+  const match = label.match(/\b(1[89]\d\d|20\d\d)\b/);
+  return match ? match[1] : fallback;
 }
 
 export function BrandCard({
@@ -25,8 +25,6 @@ export function BrandCard({
   brand: Brand;
   variant?: 'index' | 'dark' | 'compact' | 'feature';
 }) {
-  const stat = brand.riseStat ?? brand.fallStat;
-
   if (variant === 'compact') {
     return (
       <Link to={`/brand/${brand.slug}`} className="bcard-compact">
@@ -45,61 +43,22 @@ export function BrandCard({
     );
   }
 
-  if (variant === 'dark') {
-    return (
-      <article className="bcard bcard--dark">
-        <div className="bcard__media">
-          <img src={imgSrc(brand.heroImage)} alt="" loading="lazy" decoding="async" />
-        </div>
-        <div className="bcard__body">
-          <p className="eyebrow">
-            Founded {brand.founded} · {brand.country}
-          </p>
-          <h3 className="bcard__name">
-            <Link to={`/brand/${brand.slug}`} className="bcard__link stretched">
-              {brand.name}
-            </Link>
-          </h3>
-          <p className="bcard__text">{brand.tagline}</p>
-          {stat && (
-            <p className="bcard__stat">
-              <span className="bcard__stat-value">{stat.value}</span>
-              <span className="bcard__stat-label">{stat.label}</span>
-            </p>
-          )}
-          <span className="bcard__cta" aria-hidden="true">
-            Open the story <Icon name="arrowRight" size={17} />
-          </span>
-        </div>
-      </article>
-    );
-  }
-
   return (
-    <article className={`bcard ${variant === 'feature' ? 'bcard--feature' : 'bcard--index'}`}>
-      {variant === 'feature' && (
-        <div className="bcard__media">
-          <img src={imgSrc(brand.heroImage)} alt="" loading="lazy" decoding="async" />
+    <article className="bcard-simple">
+      <Link to={`/brand/${brand.slug}`} className="bcard-simple__media" aria-hidden="true" tabIndex={-1}>
+        <img src={imgSrc(brand.heroImage)} alt="" loading="lazy" decoding="async" />
+      </Link>
+      <div className="bcard-simple__body">
+        <div className="bcard-simple__meta">
+          <OutcomeTag brand={brand} />
+          <span className="bcard-simple__year">{foundedYear(brand.foundedLabel, String(brand.founded))}</span>
         </div>
-      )}
-      <div className="bcard__top">
-        <Roundel monogram={brand.monogram} size="md" tone="paper" />
-        <OutcomeTag brand={brand} />
-      </div>
-      <p className="bcard__dates">
-        {shortFounded(brand.foundedLabel)} · {brand.country}
-      </p>
-      <h3 className="bcard__name">
-        <Link to={`/brand/${brand.slug}`} className="bcard__link stretched">
-          {brand.name}
-        </Link>
-      </h3>
-      <p className="bcard__text">{brand.summary}</p>
-      <div className="bcard__foot">
-        <span className="bcard__industries">{brand.industries.join(' · ')}</span>
-        <span className="bcard__cta" aria-hidden="true">
-          Read the story <Icon name="arrowRight" size={17} />
-        </span>
+        <h3 className="bcard-simple__name">
+          <Link to={`/brand/${brand.slug}`} className="stretched">
+            {brand.name}
+          </Link>
+        </h3>
+        <p className="bcard-simple__line">{brand.tagline}</p>
       </div>
     </article>
   );

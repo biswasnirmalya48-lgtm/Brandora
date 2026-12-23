@@ -6,6 +6,7 @@ import { AnimatedHeading, Reveal } from '../components/Reveal';
 import { SectionHeading } from '../components/SectionHeading';
 import { ArchiveImage } from '../components/ArchiveImage';
 import { Icon } from '../components/Icon';
+import { NextLink } from '../components/NextLink';
 
 const TODAY = new Date();
 const DAY_OF_YEAR = Math.floor((TODAY.getTime() - new Date(TODAY.getFullYear(), 0, 0).getTime()) / 86_400_000);
@@ -105,6 +106,7 @@ export function DiscoverPage() {
           </div>
         </div>
       </section>
+      <NextLink to="/timeline" label="Open the full timeline" />
     </Page>
   );
 }

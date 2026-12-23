@@ -1,17 +1,18 @@
 import { useEffect, useMemo, useState, useId } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import type { BrandStatus } from '../data/types';
 import { INDUSTRIES, COUNTRIES, ARCHIVE_STATS } from '../data';
 import { filterBrands } from '../lib/archive';
 import { Page } from '../components/Page';
 import { AnimatedHeading, Reveal } from '../components/Reveal';
 import { BrandCard } from '../components/BrandCard';
+import { NextLink } from '../components/NextLink';
 import { Icon } from '../components/Icon';
 
 const STATUS_OPTIONS: { value: BrandStatus | ''; label: string }[] = [
-  { value: '', label: 'All journeys' },
+  { value: '', label: 'All brands' },
   { value: 'enduring', label: 'Still standing' },
-  { value: 'fallen', label: 'Fallen from the top' },
+  { value: 'fallen', label: 'Fell from the top' },
 ];
 
 const SORT_OPTIONS = [
@@ -64,6 +65,7 @@ export function ExplorePage() {
   const rawSort = params.get('sort');
   const sort: SortValue = rawSort === 'newest' || rawSort === 'az' ? rawSort : 'oldest';
   const [query, setQuery] = useState(qParam);
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   useEffect(() => {
     setQuery(qParam);
@@ -89,6 +91,7 @@ export function ExplorePage() {
     [query, industry, country, status, sort],
   );
 
+  const activeFilters = [industry, country, status].filter(Boolean).length;
   const hasFilters = Boolean(query || industry || country || status || sort !== 'oldest');
 
   const clearAll = () => {
@@ -103,56 +106,66 @@ export function ExplorePage() {
     <Page className="explore-page">
       <header className="page-hero">
         <div className="container page-hero__inner">
-          <p className="eyebrow">Explore the archive</p>
-          <AnimatedHeading as="h1" text="The world’s brands, story by story" className="page-hero__title" />
-          <p className="page-hero__lede">
-            Search {ARCHIVE_STATS.brands} brand journeys by name, industry, country or outcome. Every journey includes chapters, an
-            interactive timeline, archive pictures and the lessons it left behind.
-          </p>
+          <p className="eyebrow">Explore</p>
+          <AnimatedHeading as="h1" text="Explore the brands" className="page-hero__title" />
+          <p className="page-hero__lede">Nine brand journeys. Pick one to read.</p>
         </div>
       </header>
 
       <section className="section section--paper explore" aria-label="Browse brands">
         <div className="container">
-          <div className="explore-search">
-            <label htmlFor={searchId} className="filter-group__label">
-              Search within the archive
-            </label>
-            <div className="explore-search__field">
-              <span className="explore-search__icon" aria-hidden="true">
-                <Icon name="search" size={22} />
-              </span>
-              <input
-                id={searchId}
-                type="search"
-                className="explore-search__input"
-                value={query}
-                onChange={(event) => setQueryParam(event.target.value)}
-                placeholder="Type a brand, founder, country or product…"
-                autoComplete="off"
-              />
-              {query && (
-                <button type="button" className="explore-search__clear" onClick={() => setQueryParam('')} aria-label="Clear search">
-                  <Icon name="close" size={18} />
-                </button>
-              )}
+          <div className="explore-controls">
+            <div className="explore-search">
+              <label htmlFor={searchId} className="sr-only">
+                Search brands
+              </label>
+              <div className="explore-search__field">
+                <span className="explore-search__icon" aria-hidden="true">
+                  <Icon name="search" size={22} />
+                </span>
+                <input
+                  id={searchId}
+                  type="search"
+                  className="explore-search__input"
+                  value={query}
+                  onChange={(event) => setQueryParam(event.target.value)}
+                  placeholder="Search a brand, founder or year…"
+                  autoComplete="off"
+                />
+                {query && (
+                  <button type="button" className="explore-search__clear" onClick={() => setQueryParam('')} aria-label="Clear search">
+                    <Icon name="close" size={18} />
+                  </button>
+                )}
+              </div>
             </div>
+            <button
+              type="button"
+              className="btn btn--ghost explore-controls__btn"
+              onClick={() => setFiltersOpen((open) => !open)}
+              aria-expanded={filtersOpen}
+              aria-controls="explore-filters"
+            >
+              Filters{activeFilters > 0 ? ` (${activeFilters})` : ''} <Icon name="chevronDown" size={18} />
+            </button>
+            {hasFilters && (
+              <button type="button" className="btn btn--ghost explore-controls__btn" onClick={clearAll}>
+                Clear
+              </button>
+            )}
           </div>
 
-          <div className="explore-filters">
-            <FilterRow label="Industry" options={industryOptions} value={industry} onChange={(value) => update('industry', value)} />
-            <FilterRow label="Country" options={countryOptions} value={country} onChange={(value) => update('country', value)} />
-            <FilterRow
-              label="Outcome"
-              options={STATUS_OPTIONS as { value: string; label: string }[]}
-              value={status}
-              onChange={(value) => update('status', value)}
-            />
-            <div className="explore-filters__foot">
-              <p className="explore-count" role="status" aria-live="polite">
-                Showing <strong>{results.length}</strong> of {ARCHIVE_STATS.brands} brand journeys
-              </p>
-              <div className="explore-filters__tools">
+          {filtersOpen && (
+            <div className="explore-filters" id="explore-filters">
+              <FilterRow label="Industry" options={industryOptions} value={industry} onChange={(value) => update('industry', value)} />
+              <FilterRow label="Country" options={countryOptions} value={country} onChange={(value) => update('country', value)} />
+              <FilterRow
+                label="Outcome"
+                options={STATUS_OPTIONS as { value: string; label: string }[]}
+                value={status}
+                onChange={(value) => update('status', value)}
+              />
+              <div className="explore-filters__foot">
                 <label className="sort-select">
                   <span className="filter-group__label">Sort by</span>
                   <select value={sort} onChange={(event) => update('sort', event.target.value === 'oldest' ? '' : event.target.value)}>
@@ -163,20 +176,21 @@ export function ExplorePage() {
                     ))}
                   </select>
                 </label>
-                {hasFilters && (
-                  <button type="button" className="btn btn--ghost btn--small" onClick={clearAll}>
-                    <Icon name="close" size={16} /> Clear all filters
-                  </button>
-                )}
               </div>
             </div>
-          </div>
+          )}
+
+          <p className="explore-count" role="status" aria-live="polite">
+            {results.length === ARCHIVE_STATS.brands
+              ? `Showing all ${ARCHIVE_STATS.brands} brands`
+              : `Showing ${results.length} of ${ARCHIVE_STATS.brands} brands`}
+          </p>
 
           {results.length > 0 ? (
             <div className="brand-grid brand-grid--three explore-results">
               {results.map((brand, index) => (
                 <Reveal key={brand.slug} delay={(index % 3) * 0.05} className="brand-grid__cell">
-                  <BrandCard brand={brand} variant="index" />
+                  <BrandCard brand={brand} />
                 </Reveal>
               ))}
             </div>
@@ -185,48 +199,17 @@ export function ExplorePage() {
               <span className="empty-state__icon" aria-hidden="true">
                 <Icon name="search" size={30} />
               </span>
-              <h2>No journeys match those filters</h2>
-              <p>
-                Try a different spelling, or remove one of the filters. You can also search for words from a story, such as “assembly
-                line” or “late fees”.
-              </p>
+              <h2>No brands match your search</h2>
+              <p>Try a different word, or clear the search and filters.</p>
               <button type="button" className="btn btn--primary" onClick={clearAll}>
-                Clear all filters
+                Clear search and filters
               </button>
             </div>
           )}
-
-          <div className="explore-more">
-            <h2 className="explore-more__title">More ways to explore</h2>
-            <div className="explore-more__grid">
-              <Link to="/founders" className="explore-more__card">
-                <span className="explore-more__index">01</span>
-                <span className="explore-more__name">Founders</span>
-                <span className="explore-more__text">Meet the {ARCHIVE_STATS.founders} people who started the companies in the archive.</span>
-                <span className="text-link">
-                  Meet the founders <Icon name="arrowRight" size={16} />
-                </span>
-              </Link>
-              <Link to="/stories" className="explore-more__card">
-                <span className="explore-more__index">02</span>
-                <span className="explore-more__name">Case studies</span>
-                <span className="explore-more__text">Deep dives into turning points: the $5 day, the missed $50 million, the camera nobody wanted.</span>
-                <span className="text-link">
-                  Read the case studies <Icon name="arrowRight" size={16} />
-                </span>
-              </Link>
-              <Link to="/archive" className="explore-more__card">
-                <span className="explore-more__index">03</span>
-                <span className="explore-more__name">Image archive</span>
-                <span className="explore-more__text">Photographs, objects, advertisements and documents, each with its caption and credit.</span>
-                <span className="text-link">
-                  Visit the image archive <Icon name="arrowRight" size={16} />
-                </span>
-              </Link>
-            </div>
-          </div>
         </div>
       </section>
+
+      <NextLink to="/timeline" label="See the timeline" />
     </Page>
   );
 }

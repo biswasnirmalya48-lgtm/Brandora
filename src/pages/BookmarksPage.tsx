@@ -4,6 +4,7 @@ import { imgSrc } from '../data/images';
 import { Page } from '../components/Page';
 import { AnimatedHeading, Reveal } from '../components/Reveal';
 import { Icon } from '../components/Icon';
+import { NextLink } from '../components/NextLink';
 
 const KIND_LABELS = {
   brand: 'Brand journey',
@@ -100,6 +101,7 @@ export function BookmarksPage() {
           )}
         </div>
       </section>
+      <NextLink to="/explore" label="Explore the brands" />
     </Page>
   );
 }
