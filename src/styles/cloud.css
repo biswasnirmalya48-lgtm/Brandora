@@ -1,0 +1,136 @@
+/* ==========================================================================
+   BRANDORA — Server features: AI answers, saved history, bookmark sync
+   ========================================================================== */
+
+/* Engine label shown at the top of each Researcher answer */
+.research-engine {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.35rem;
+  padding: 0.2rem 0.65rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--paper);
+  font-family: var(--sans);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+
+.research-engine--ai {
+  border-color: rgba(168, 138, 82, 0.6);
+  background: var(--gold-wash);
+  color: var(--gold-deep);
+}
+
+.research-engine svg {
+  flex: none;
+}
+
+/* Notice under an answer (for example, a daily limit message) */
+.research-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin-top: 0.9rem;
+  padding: 0.7rem 0.9rem;
+  background: var(--sand);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  font-size: 0.86rem;
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+
+/* Recent questions saved for this device on the Researcher welcome screen */
+.research-recent {
+  margin-top: 1.8rem;
+  padding-top: 1.4rem;
+  border-top: 1px solid var(--line);
+}
+
+.research-recent__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  margin-top: 0.7rem;
+}
+
+.research-recent__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 0.45rem 0.95rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--paper);
+  font-family: var(--sans);
+  font-size: 0.88rem;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.research-recent__item:hover {
+  border-color: var(--gold-deep);
+  background: var(--gold-wash);
+  color: var(--gold-deep);
+}
+
+.research-recent__item svg {
+  flex: none;
+  color: var(--gold-deep);
+}
+
+.research-recent__time {
+  flex: none;
+  font-size: 0.72rem;
+  color: var(--ink-2);
+}
+
+/* Bookmark sync status line on the Saved page */
+.saved-sync {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: -0.4rem 0 1.1rem;
+  font-family: var(--sans);
+  font-size: 0.8rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: var(--ink-2);
+}
+
+.saved-sync::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ink-3);
+}
+
+.saved-sync--synced::before {
+  background: #5d7a52;
+}
+
+.saved-count + .saved-sync {
+  margin-top: -0.5rem;
+}
+
+@media (max-width: 560px) {
+  .research-recent__item {
+    width: 100%;
+    border-radius: var(--radius);
+  }
+}

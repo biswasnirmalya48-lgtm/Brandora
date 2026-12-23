@@ -1,0 +1,145 @@
+import type { Founder } from '../types';
+import { wiki } from '../helpers';
+
+export const foundersC: Founder[] = [
+  {
+    slug: 'david-cook',
+    name: 'David Cook',
+    country: 'United States',
+    role: 'Founder of Blockbuster',
+    brandSlugs: ['blockbuster'],
+    summary:
+      'David Cook opened the first Blockbuster store in 1985 and imagined video rental as a clean, family-friendly national chain.',
+    intro: [
+      'David Cook came from the data-processing industry, not from films. He built and sold a computer-services company, then looked for a business that was large, growing and badly organised. Video rental fitted perfectly: most stores were small, poorly lit and carried a narrow selection of tapes.',
+      'Cook opened his first Blockbuster in Dallas on 19 October 1985 with about 8,000 videocassettes, long opening hours and a bright, welcoming design. He wanted families to feel comfortable in the store. His idea of a standardised national chain became the template for the company’s remarkable growth.',
+    ],
+    timeline: [
+      {
+        id: 'f-cook-1985',
+        year: 1985,
+        yearLabel: '19 October 1985',
+        title: 'Opens the first Blockbuster in Dallas',
+        text: 'The store stocks about 8,000 tapes and bans adult films, aiming to attract families who had avoided dingy rental shops.',
+        category: 'business',
+        importance: 3,
+        image: 'blockbuster-store',
+        source: wiki('Blockbuster (retailer)', 'Blockbuster_(retailer)'),
+      },
+      {
+        id: 'f-cook-1988',
+        year: 1988,
+        title: 'Hands the growth to Wayne Huizenga',
+        text: 'Financier Wayne Huizenga buys control and becomes chairman. Blockbuster begins opening stores and buying rivals at great speed.',
+        category: 'leadership',
+        importance: 2,
+        source: wiki('Blockbuster (retailer)', 'Blockbuster_(retailer)'),
+      },
+      {
+        id: 'f-cook-1994',
+        year: 1994,
+        title: 'The chain is sold to Viacom',
+        text: 'The business Cook started is bought by Sumner Redstone’s Viacom for about $8.4 billion. Cook’s idea has become a global brand.',
+        category: 'finance',
+        importance: 2,
+        source: wiki('Blockbuster (retailer)', 'Blockbuster_(retailer)'),
+      },
+    ],
+    lessons: [
+      {
+        title: 'Look for a messy market',
+        text: 'Cook did not invent video rental. He saw an industry that customers found unpleasant and fixed the basics: light, choice, service and a trusted name.',
+      },
+      {
+        title: 'A strong format can still become obsolete',
+        text: 'Cook’s store format was perfect for videotapes. It could not protect Blockbuster when the way people watched films changed.',
+      },
+    ],
+    sources: [wiki('Blockbuster (retailer)', 'Blockbuster_(retailer)')],
+    readingMinutes: 3,
+  },
+  {
+    slug: 'howard-schultz',
+    name: 'Howard Schultz',
+    born: '10 July 1953, Brooklyn, New York',
+    country: 'United States',
+    role: 'Builder and long-serving chief executive of Starbucks',
+    brandSlugs: ['starbucks'],
+    image: 'howard-schultz',
+    summary:
+      'Howard Schultz did not start Starbucks, but he turned it from a coffee-bean shop into a global café chain built around the idea of a “third place”.',
+    intro: [
+      'Howard Schultz grew up in a Brooklyn housing project. He became a salesman for a Swedish company that made kitchen equipment and joined Starbucks in 1982 as director of retail operations and marketing. A trip to Milan in 1983 convinced him that coffee could be sold as an experience, not just as a bean.',
+      'After the founders declined to pursue his café idea, Schultz left to start Il Giornale. In 1987 he bought Starbucks for about $3.8 million and merged the two businesses. He led the company’s expansion, stepped back in 2000, returned as chief executive in 2008 to rescue it, and came back again as interim leader in 2022.',
+    ],
+    timeline: [
+      {
+        id: 'f-schultz-1982',
+        year: 1982,
+        title: 'Joins Starbucks',
+        text: 'Schultz becomes director of retail operations and marketing at the six-store coffee-bean company.',
+        category: 'leadership',
+        importance: 2,
+        source: wiki('Howard Schultz', 'Howard_Schultz'),
+      },
+      {
+        id: 'f-schultz-1983',
+        year: 1983,
+        title: 'Discovers Italian espresso bars',
+        text: 'In Milan, Schultz sees people lingering over espresso and conversation. He returns with the idea of the café as a “third place” between home and work.',
+        category: 'business',
+        importance: 3,
+        source: wiki('Howard Schultz', 'Howard_Schultz'),
+      },
+      {
+        id: 'f-schultz-1987',
+        year: 1987,
+        title: 'Buys Starbucks',
+        text: 'With investor backing, Schultz buys Starbucks for about $3.8 million and merges it with his café company, Il Giornale.',
+        category: 'leadership',
+        importance: 3,
+        source: wiki('Howard Schultz', 'Howard_Schultz'),
+      },
+      {
+        id: 'f-schultz-2000',
+        year: 2000,
+        title: 'Steps back from day-to-day leadership',
+        text: 'Schultz becomes global strategist and then chairman while the chain expands to more than 15,000 stores.',
+        category: 'leadership',
+        importance: 1,
+        source: wiki('Howard Schultz', 'Howard_Schultz'),
+      },
+      {
+        id: 'f-schultz-2008',
+        year: 2008,
+        title: 'Returns to rescue the company',
+        text: 'With sales falling and the brand losing its warmth, Schultz returns as chief executive and closes 600 U.S. stores.',
+        category: 'leadership',
+        importance: 3,
+        image: 'howard-schultz',
+        source: wiki('Howard Schultz', 'Howard_Schultz'),
+      },
+      {
+        id: 'f-schultz-2022',
+        year: 2022,
+        title: 'Returns again as interim chief executive',
+        text: 'Schultz takes the top job for a third time as Starbucks faces union organising and rising costs.',
+        category: 'leadership',
+        importance: 2,
+        source: wiki('Howard Schultz', 'Howard_Schultz'),
+      },
+    ],
+    lessons: [
+      {
+        title: 'Sell the place, not just the product',
+        text: 'Schultz understood that customers were buying a feeling of comfort and belonging. The coffee mattered, but the café made it special.',
+      },
+      {
+        title: 'The founder can be the person who fixes it',
+        text: 'Schultz returned in 2008 and admitted that the company had grown too fast. Owning the mistake helped him restore focus.',
+      },
+    ],
+    sources: [wiki('Howard Schultz', 'Howard_Schultz'), wiki('Starbucks', 'Starbucks')],
+    readingMinutes: 5,
+  },
+];
