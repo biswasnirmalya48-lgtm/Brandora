@@ -4,7 +4,7 @@ Brandora is a small, fast museum on the web. It tells the story of companies tha
 
 It is built with **React, TypeScript and Vite**, with **Vercel Functions** for AI research answers and **Supabase** for saved reading and question history. No account is needed: each browser gets a random device id in `localStorage`.
 
-**Live site:** not deployed yet. `brandora.vercel.app` belongs to a different site, so pick a new subdomain when you deploy (see below).
+**Live site:** <https://brandora-kappa-one.vercel.app>
 
 ---
 
@@ -35,7 +35,7 @@ It is built with **React, TypeScript and Vite**, with **Vercel Functions** for A
 | Frontend | React 19, TypeScript, Vite 8, React Router 7, Framer Motion |
 | Styling | Plain CSS (`src/styles/`), Cormorant Garamond + Inter via Fontsource |
 | Backend | Vercel Functions (`api/`), Node runtime, 30 s max duration |
-| AI | Groq API (`llama-3.3-70b-versatile` by default), archive-first answers with AI rewrite |
+| AI | Groq API (`openai/gpt-oss-120b` in production), archive-first answers with AI rewrite |
 | Database | Supabase Postgres (`bookmarks`, `research_queries` tables) |
 | Data & content | Typed TypeScript data files in `src/data/`, historical photos in `public/images/` |
 | Tooling | TypeScript 7, `@vercel/node`, small Node scripts for finding and fetching open images |
@@ -84,7 +84,7 @@ Copy `.env.example` to `.env` for local work, or add the same names in Vercel �
 | Name | Needed for | Notes |
 | --- | --- | --- |
 | `GROQ_API_KEY` | AI Researcher rewrite | Create one at <https://console.groq.com/keys> |
-| `AI_MODEL` | Optional | Default `llama-3.3-70b-versatile` |
+| `AI_MODEL` | Optional | Code default `llama-3.3-70b-versatile`; production uses `openai/gpt-oss-120b` |
 | `AI_BASE_URL` | Optional | Default `https://api.groq.com/openai/v1` |
 | `SUPABASE_URL` | Saved reading, question history | Project URL from Supabase |
 | `SUPABASE_SERVICE_ROLE_KEY` | Server-side database access | Service role key; runs only on the server |
@@ -112,20 +112,23 @@ Scripts:
 
 1. Import this repo in Vercel. The Vite preset, `vercel.json`, `/api` functions and SPA rewrites are already set up.
 2. Pick a free project name. `brandora.vercel.app` is taken by another site, so use a new one.
-3. **AI (Groq):** add `GROQ_API_KEY` in Vercel → Settings → Environment Variables.
+3. **AI (Groq):** add `GROQ_API_KEY` in Vercel → Settings → Environment Variables. Set `AI_MODEL=openai/gpt-oss-120b` (the older `llama-3.3-70b-versatile` is no longer listed on Groq).
 4. **Database (Supabase):** create a free project, paste `supabase/schema.sql` in the SQL Editor and press Run. Then add `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`.
 5. Redeploy. Open `/api/status`: it should show `"ai": true, "database": true, "databaseOk": true`.
 
-## Status — what is left
+## Status
 
-Working now: site pages, search, archive data, Researcher engine, bookmarks and settings, local build and typecheck.
+Done:
+
+- [x] Deployed to Vercel: <https://brandora-kappa-one.vercel.app>
+- [x] AI Researcher on (Groq, `openai/gpt-oss-120b`)
+- [x] Supabase project in Mumbai (`ap-south-1`) with `bookmarks` and `research_queries` tables
+- [x] `/api/status` shows `ai: true, database: true, databaseOk: true`
+- [x] Research history and bookmark sync work against the live database
 
 Still to do:
 
-- [ ] Deploy to Vercel with a new project name (not `brandora.vercel.app`)
-- [ ] Add `GROQ_API_KEY`, `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` in Vercel
-- [ ] Run `supabase/schema.sql` and confirm `/api/status` shows all features on
-- [ ] Add a live link and screenshots to this README after deploy
+- [ ] Add screenshots to this README
 - [ ] Founder photos: 29 of 58 founders have a photo; the rest show an initial placeholder
 - [ ] More content: only 9 brands are in the archive; add more journeys, stories and objects
 - [ ] Add a LICENSE file if the repo should have one
