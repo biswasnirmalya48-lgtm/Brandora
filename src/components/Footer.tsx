@@ -54,6 +54,9 @@ export function Footer() {
             <p className="site-footer__note">
               An interactive museum of global business history, made for curious readers of every age.
             </p>
+            <p className="site-footer__made">
+              Made by Nirmalya with love <span className="site-footer__heart" aria-hidden="true">♥</span>
+            </p>
           </div>
 
           <nav className="site-footer__cols" aria-label="Footer navigation">

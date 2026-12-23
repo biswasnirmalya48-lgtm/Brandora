@@ -167,6 +167,9 @@ export function AboutPage() {
                 Open the image archive <Icon name="arrowRight" size={18} />
               </Link>
             </p>
+            <p className="about-made">
+              Made by Nirmalya with love <span aria-hidden="true">♥</span>
+            </p>
           </Reveal>
         </div>
       </section>
