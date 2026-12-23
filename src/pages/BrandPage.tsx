@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import type { Brand } from '../data/types';
-import { brandBySlug, founderBySlug, storyBySlug } from '../data';
+import { BRANDS, brandBySlug, founderBySlug, storyBySlug } from '../data';
 import { imgSrc } from '../data/images';
 import { usePrefs } from '../lib/settings';
 import { Page } from '../components/Page';
@@ -15,6 +15,7 @@ import { StoryCard } from '../components/StoryCard';
 import { BookmarkButton } from '../components/BookmarkButton';
 import { Roundel } from '../components/Ornament';
 import { Icon } from '../components/Icon';
+import { NextLink } from '../components/NextLink';
 
 export function BrandPage() {
   const { slug = '' } = useParams();
@@ -63,6 +64,7 @@ function BrandStory({ brand }: { brand: Brand }) {
   const founders = brand.founderSlugs.map(founderBySlug).filter((f): f is NonNullable<typeof f> => Boolean(f));
   const story = brand.storySlug ? storyBySlug(brand.storySlug) : undefined;
   const related = brand.related.map(brandBySlug).filter((b): b is Brand => Boolean(b));
+  const nextBrand = BRANDS[(BRANDS.findIndex((item) => item.slug === brand.slug) + 1) % BRANDS.length];
 
   return (
     <Page reading className="brand-page">
@@ -384,6 +386,7 @@ function BrandStory({ brand }: { brand: Brand }) {
           </div>
         </div>
       </section>
+      <NextLink to={`/brand/${nextBrand.slug}`} label={`Read ${nextBrand.name}’s story`} />
     </Page>
   );
 }

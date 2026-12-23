@@ -19,7 +19,8 @@ export function SectionHeading({
   align?: 'left' | 'center';
   action?: { label: string; to: string };
 }) {
-  const meta = [chapter ? `Chapter ${chapter}` : '', eyebrow ?? ''].filter(Boolean).join(' · ');
+  void chapter;
+  const meta = eyebrow ?? '';
   return (
     <header className={`sec-head sec-head--${tone} sec-head--${align}`}>
       {meta && (

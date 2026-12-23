@@ -9,33 +9,24 @@ const NAV = [
   { to: '/explore', label: 'Explore' },
   { to: '/timeline', label: 'Timeline' },
   { to: '/stories', label: 'Stories' },
-  { to: '/researcher', label: 'Researcher' },
+  { to: '/researcher', label: 'Ask' },
 ];
 
 const MENU_LINKS = [
-  { to: '/', label: 'Home' },
-  { to: '/explore', label: 'Explore all brands' },
-  { to: '/timeline', label: 'Timeline of innovations' },
   { to: '/founders', label: 'Founders' },
-  { to: '/stories', label: 'Case studies' },
-  { to: '/objects', label: 'Objects that changed the world' },
+  { to: '/objects', label: 'Objects' },
   { to: '/archive', label: 'Image archive' },
-  { to: '/researcher', label: 'Ask the Researcher' },
-  { to: '/discover', label: 'Daily discovery' },
-  { to: '/saved', label: 'Saved reading' },
+  { to: '/discover', label: 'Discover' },
+  { to: '/saved', label: 'Saved' },
   { to: '/about', label: 'About & sources' },
 ];
 
 function isActivePath(pathname: string, to: string): boolean {
   if (to === '/explore') {
-    return (
-      pathname === '/explore' ||
-      pathname.startsWith('/brand/') ||
-      pathname.startsWith('/founder') ||
-      pathname === '/objects' ||
-      pathname === '/archive' ||
-      pathname === '/discover'
-    );
+    return pathname === '/explore' || pathname.startsWith('/brand/');
+  }
+  if (to === '/founders') {
+    return pathname === '/founders' || pathname.startsWith('/founder/');
   }
   return pathname === to || pathname.startsWith(`${to}/`);
 }
@@ -85,7 +76,7 @@ export function Header() {
             <Link
               to="/saved"
               className={`header-btn ${location.pathname === '/saved' ? 'is-active' : ''}`}
-              aria-label={`Saved reading, ${bookmarks.length} saved`}
+              aria-label={`Saved, ${bookmarks.length} saved`}
             >
               <Icon name="bookmark" size={19} />
               <span>Saved</span>
@@ -99,12 +90,12 @@ export function Header() {
               type="button"
               className="header-btn header-btn--menu"
               onClick={() => setMenuOpen(true)}
-              aria-label="Open menu"
+              aria-label="Open more links"
               aria-haspopup="dialog"
               aria-expanded={menuOpen}
             >
               <Icon name="menu" size={22} />
-              <span>Menu</span>
+              <span>More</span>
             </button>
           </div>
         </div>
@@ -112,10 +103,10 @@ export function Header() {
 
       <SearchOverlay open={searchOpen} onClose={() => setSearchOpen(false)} />
 
-      <Modal open={menuOpen} onClose={() => setMenuOpen(false)} label="Site menu" className="menu-modal">
+      <Modal open={menuOpen} onClose={() => setMenuOpen(false)} label="More pages" className="menu-modal">
         <div className="menu-sheet">
           <div className="menu-sheet__head">
-            <p className="eyebrow">Menu</p>
+            <p className="eyebrow">More</p>
             <button type="button" className="icon-btn" onClick={() => setMenuOpen(false)} aria-label="Close menu" data-autofocus>
               <Icon name="close" size={24} />
             </button>

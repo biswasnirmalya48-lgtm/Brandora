@@ -12,6 +12,7 @@ import { SectionHeading } from '../components/SectionHeading';
 import { BrandCard } from '../components/BrandCard';
 import { BookmarkButton } from '../components/BookmarkButton';
 import { Icon } from '../components/Icon';
+import { NextLink } from '../components/NextLink';
 
 export function FounderPage() {
   const { slug = '' } = useParams();
@@ -175,6 +176,7 @@ function FounderProfile({ founder }: { founder: Founder }) {
           </div>
         </div>
       </section>
+      <NextLink to="/founders" label="Meet more founders" />
     </Page>
   );
 }

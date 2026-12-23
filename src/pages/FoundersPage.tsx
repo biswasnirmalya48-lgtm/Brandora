@@ -2,6 +2,7 @@ import { FOUNDERS } from '../data';
 import { Page } from '../components/Page';
 import { AnimatedHeading, Reveal } from '../components/Reveal';
 import { FounderCard } from '../components/FounderCard';
+import { NextLink } from '../components/NextLink';
 
 export function FoundersPage() {
   return (
@@ -31,6 +32,7 @@ export function FoundersPage() {
           </p>
         </div>
       </section>
+      <NextLink to="/objects" label="See the objects" />
     </Page>
   );
 }

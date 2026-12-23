@@ -3,6 +3,7 @@ import { ARCHIVE_STATS } from '../data';
 import { Page } from '../components/Page';
 import { AnimatedHeading, Reveal } from '../components/Reveal';
 import { Icon } from '../components/Icon';
+import { NextLink } from '../components/NextLink';
 
 const STEPS = [
   {
@@ -87,10 +88,10 @@ export function AboutPage() {
 
           <Reveal className="about-section" >
             <h2 className="about-h2" id="researcher">
-              How the Researcher works
+              How Ask works
             </h2>
             <p>
-              The Brandora Researcher is a research assistant built into the site. It is not a general chatbot and it does not search
+              Ask the archive is the research desk built into the site. It is not a general chatbot and it does not search
               the live internet. It reads the same archive you can read here — brand histories, founder profiles, case studies,
               timelines and sources — and it answers questions about that material.
             </p>
@@ -169,6 +170,7 @@ export function AboutPage() {
           </Reveal>
         </div>
       </section>
+      <NextLink to="/explore" label="Start with a brand" />
     </Page>
   );
 }

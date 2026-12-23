@@ -10,16 +10,16 @@ const COLUMNS = [
       { to: '/timeline', label: 'Timeline' },
       { to: '/founders', label: 'Founders' },
       { to: '/stories', label: 'Case studies' },
-      { to: '/objects', label: 'Museum objects' },
+      { to: '/objects', label: 'Objects' },
     ],
   },
   {
     title: 'Discover',
     links: [
-      { to: '/researcher', label: 'Ask the Researcher' },
+      { to: '/researcher', label: 'Ask the archive' },
       { to: '/discover', label: 'Daily discovery' },
       { to: '/archive', label: 'Image archive' },
-      { to: '/saved', label: 'Saved reading' },
+      { to: '/saved', label: 'Saved' },
     ],
   },
   {
@@ -28,7 +28,7 @@ const COLUMNS = [
       { to: '/about', label: 'About Brandora' },
       { to: '/about#sources', label: 'Sources & credits' },
       { to: '/about#accessibility', label: 'Accessibility' },
-      { to: '/about#researcher', label: 'How the Researcher works' },
+      { to: '/about#researcher', label: 'How Ask works' },
     ],
   },
 ];
