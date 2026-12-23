@@ -166,7 +166,7 @@ export function Timeline({ events, showFilters = true, showBrand = false, brandS
           </div>
 
           <ol className="timeline__list">
-            {shown.map((event, index) => {
+            {shown.map((event) => {
               const isOpen = openId === event.id;
               const eventBrandSlug = event.brandSlug ?? brandSlug;
               const chapterHref = event.chapterId && eventBrandSlug ? `/brand/${eventBrandSlug}#chapter-${event.chapterId}` : null;
@@ -177,10 +177,6 @@ export function Timeline({ events, showFilters = true, showBrand = false, brandS
                   id={event.id}
                   className={`tl-event ${event.importance === 3 ? 'tl-event--key' : ''} ${isOpen ? 'is-open' : ''}`}
                   data-cat={event.category}
-                  initial={reduce ? false : { opacity: 0, y: 26 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, amount: 0.1 }}
-                  transition={{ duration: 0.55, delay: Math.min(index, 5) * 0.03, ease: EASE }}
                 >
                   <span className="tl-event__marker" aria-hidden="true">
                     <span className="tl-event__diamond" />

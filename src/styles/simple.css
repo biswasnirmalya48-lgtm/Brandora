@@ -151,7 +151,7 @@
 
 /* ── Next link ─────────────────────────────────────────── */
 .next-link {
-  padding: 8px 0 clamp(40px, 6vw, 72px);
+  padding: clamp(24px, 4vw, 44px) 0 clamp(36px, 5vw, 64px);
 }
 .next-link__link {
   display: flex;
