@@ -1,0 +1,578 @@
+/* ==========================================================================
+   BRANDORA — Responsive tuning (loaded last)
+   Breakpoints: 1080 / 1020 / 900 / 860 / 760 / 680 / 560 / 420
+   ========================================================================== */
+
+/* ---------- <= 1080px ---------- */
+
+@media (max-width: 1080px) {
+  .hero__title {
+    font-size: clamp(3.6rem, 10vw, 6.4rem);
+  }
+
+  .founder-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .dark-grid--four {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .object-grid--home {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ---------- <= 1020px ---------- */
+
+@media (max-width: 1020px) {
+  .hero__inner {
+    grid-template-columns: 1fr;
+    gap: 2rem;
+  }
+
+  .hero__visual {
+    width: min(100%, 560px);
+    min-height: 0;
+    margin-inline: auto;
+    aspect-ratio: 1 / 0.96;
+  }
+
+  .stories-feature {
+    grid-template-columns: 1fr;
+  }
+
+  .stories-feature__side {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .brand-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .industry-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .founder-grid--page {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .object-grid--page {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .lesson-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .gallery-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .archive-columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .chapter-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .chapter-aside {
+    display: none;
+  }
+
+  .brand-lessons__list {
+    grid-template-columns: 1fr;
+  }
+
+  .profile-hero__grid {
+    grid-template-columns: 1fr;
+    gap: 1.6rem;
+  }
+
+  .profile-hero__visual {
+    max-width: 520px;
+  }
+
+  .profile-hero__facts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .founder-hero__grid {
+    grid-template-columns: 1fr;
+    gap: 1.6rem;
+  }
+
+  .founder-hero__portrait {
+    max-width: 320px;
+  }
+
+  .daily-card {
+    grid-template-columns: 1fr;
+  }
+
+  .daily-card__media {
+    min-height: 0;
+    aspect-ratio: 16 / 9;
+    border-right: none;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .discover-card {
+    grid-template-columns: 1fr;
+  }
+
+  .discover-card__media {
+    min-height: 0;
+    aspect-ratio: 16 / 9;
+  }
+
+  .story-hero {
+    grid-template-columns: 1fr;
+  }
+
+  .site-footer__cols {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .research-desk {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- <= 900px ---------- */
+
+@media (max-width: 900px) {
+  .country-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.35rem 1rem;
+    padding-block: 1.25rem;
+  }
+
+  .country-row__index {
+    display: none;
+  }
+
+  .country-row__name {
+    grid-column: 1;
+  }
+
+  .country-row__count {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: center;
+  }
+
+  .country-row__blurb {
+    grid-column: 1 / -1;
+  }
+
+  .sec-head__row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .footer-top,
+  .site-footer__top {
+    grid-template-columns: 1fr;
+  }
+
+  .archive-controls {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+/* ---------- <= 760px ---------- */
+
+@media (max-width: 760px) {
+  .stories-index {
+    grid-template-columns: 1fr;
+  }
+
+  .takeaway-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .timeline-page__links {
+    grid-template-columns: 1fr;
+  }
+
+  .about-steps {
+    grid-template-columns: 1fr;
+  }
+
+  .profile-hero__facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .profile-meta-card__list {
+    grid-template-columns: 1fr;
+  }
+
+  .evidence-legend {
+    grid-template-columns: 1fr;
+  }
+
+  .research-suggestions {
+    grid-template-columns: 1fr;
+  }
+
+  .context-card {
+    grid-template-columns: 1fr;
+  }
+
+  .context-card__media {
+    aspect-ratio: 16 / 9;
+  }
+
+  .discover-more__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .archive-columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .founder-lessons__grid {
+    grid-template-columns: 1fr;
+  }
+
+  .related-grid,
+  .brand-related__group {
+    grid-template-columns: 1fr;
+  }
+
+  .home-closing__actions,
+  .notfound__actions,
+  .profile-hero__actions,
+  .hero__quick {
+    gap: 0.6rem;
+  }
+
+  .hero__foot {
+    font-size: 0.62rem;
+    letter-spacing: 0.12em;
+    gap: 0.7rem;
+  }
+
+  .hero__stats {
+    gap: 0.9rem 1.4rem;
+  }
+
+  .site-footer__cols {
+    gap: 1.6rem 1.2rem;
+  }
+
+  .settings-options--four {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .founder-brands {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- <= 680px ---------- */
+
+@media (max-width: 680px) {
+  .brand-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .founder-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .founder-grid--page {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .object-grid--page {
+    grid-template-columns: 1fr;
+  }
+
+  .industry-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .era-card {
+    flex-basis: min(78vw, 300px);
+  }
+
+  .hero__visual {
+    aspect-ratio: 1 / 1;
+  }
+
+  .hero__seal {
+    padding: 0.35rem 0.7rem 0.35rem 0.35rem;
+  }
+
+  .hero__seal .roundel {
+    width: 46px;
+    height: 46px;
+  }
+
+  .sec-head__title {
+    font-size: clamp(1.8rem, 7vw, 2.5rem);
+  }
+
+  .page-hero__title {
+    font-size: clamp(2.3rem, 9vw, 3.4rem);
+  }
+
+  .story-hero__title {
+    font-size: clamp(2.1rem, 8.5vw, 3.2rem);
+  }
+
+  .profile-hero__title {
+    font-size: clamp(2.3rem, 9vw, 3.6rem);
+  }
+
+  .founder-hero__title {
+    font-size: clamp(2.1rem, 8.5vw, 3.4rem);
+  }
+
+  .notfound__title {
+    font-size: clamp(2.4rem, 11vw, 4.2rem);
+  }
+
+  .research-letter__title {
+    font-size: clamp(1.6rem, 6.5vw, 2.1rem);
+  }
+
+  .research-welcome__title {
+    font-size: clamp(1.8rem, 7vw, 2.5rem);
+  }
+
+  .stories-feature__side {
+    grid-template-columns: 1fr;
+  }
+
+  .timeline__controls {
+    align-items: flex-start;
+  }
+
+  .chip-row {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 0.35rem;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .chip-row::-webkit-scrollbar {
+    display: none;
+  }
+
+  .chip-row .chip {
+    flex: none;
+  }
+
+  .tl-event {
+    gap: 0.7rem;
+  }
+
+  .chapter__title {
+    font-size: clamp(1.7rem, 7vw, 2.3rem);
+  }
+
+  .pullquote {
+    font-size: clamp(1.3rem, 5.5vw, 1.8rem);
+  }
+
+  .sources-list li {
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .research-composer__input {
+    font-size: 1rem;
+  }
+}
+
+/* ---------- <= 560px ---------- */
+
+@media (max-width: 560px) {
+  .hero__title {
+    font-size: clamp(3.4rem, 20vw, 5rem);
+  }
+
+  .hero__motto {
+    font-size: clamp(1.3rem, 5.6vw, 1.6rem);
+  }
+
+  .hero__visual {
+    aspect-ratio: 1 / 1.06;
+  }
+
+  .hero__stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem 1.2rem;
+  }
+
+  .hero__stats dd {
+    font-size: 2rem;
+  }
+
+  .hero__foot {
+    flex-wrap: nowrap;
+    overflow: hidden;
+  }
+
+  .dark-grid--four,
+  .dark-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .object-grid--home {
+    grid-template-columns: 1fr;
+  }
+
+  .lesson-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .gallery-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .archive-columns {
+    grid-template-columns: 1fr;
+  }
+
+  .discover-more__grid {
+    grid-template-columns: 1fr;
+  }
+
+  .research-composer {
+    grid-template-columns: 1fr;
+  }
+
+  .research-composer__send {
+    justify-content: center;
+    min-height: 48px;
+  }
+
+  .saved-item__image {
+    width: 82px;
+    height: 74px;
+  }
+
+  .profile-hero__facts {
+    grid-template-columns: 1fr;
+  }
+
+  .profile-hero__actions .btn,
+  .home-closing__actions .btn,
+  .notfound__actions .btn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  .timeline-page__links .explore-more__card {
+    padding: 1rem;
+  }
+
+  .daily-card__actions .btn,
+  .research-followups .chip {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .site-footer__bottom {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.8rem;
+  }
+
+  .site-footer__cols {
+    grid-template-columns: 1fr;
+  }
+
+  .founder-hero__life {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .founder-hero__quote {
+    font-size: clamp(1.25rem, 5.4vw, 1.6rem);
+  }
+
+  .story-takeaways,
+  .story-note,
+  .reading-page .prose {
+    font-size: 1.02rem;
+  }
+}
+
+/* ---------- <= 420px ---------- */
+
+@media (max-width: 420px) {
+  .founder-grid,
+  .founder-grid--page {
+    grid-template-columns: 1fr;
+  }
+
+  .founder-hero__life {
+    grid-template-columns: 1fr;
+  }
+
+  .profile-hero__visual {
+    max-width: 100%;
+  }
+
+  .hero__plate figcaption {
+    padding: 1rem 0.55rem 0.45rem;
+  }
+
+  .hero-plate--tall figcaption,
+  .hero-plate--small figcaption {
+    display: none;
+  }
+
+  .hero__quick a {
+    font-size: 0.78rem;
+    padding: 0.3rem 0.6rem;
+  }
+
+  .research-msg {
+    padding: 1rem 0.9rem;
+  }
+
+  .research-letter {
+    padding: 1.1rem 0.9rem;
+  }
+}
+
+/* ---------- Print ---------- */
+
+@media print {
+  .site-header,
+  .site-footer,
+  .reading-bar,
+  .reading-progress,
+  .bookmark-btn,
+  .chapter-aside,
+  .chapter-nav,
+  .lightbox,
+  .modal-backdrop {
+    display: none !important;
+  }
+
+  html,
+  body {
+    background: #fff !important;
+    color: #111 !important;
+  }
+
+  .reading-page {
+    padding-top: 0 !important;
+  }
+
+  a {
+    color: inherit !important;
+    text-decoration: none !important;
+  }
+}
