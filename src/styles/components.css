@@ -42,25 +42,6 @@
   flex: none;
 }
 
-.brandmark__seal {
-  display: grid;
-  place-items: center;
-  width: 42px;
-  height: 42px;
-  flex: none;
-  border-radius: 50%;
-  background: var(--ink);
-  color: var(--gold-soft);
-  box-shadow:
-    inset 0 0 0 2px var(--ink),
-    inset 0 0 0 3px rgba(205, 180, 129, 0.55);
-  transition: transform 0.5s var(--ease);
-}
-
-.brandmark:hover .brandmark__seal {
-  transform: rotate(-10deg);
-}
-
 .brandmark__text {
   display: flex;
   flex-direction: column;
@@ -68,11 +49,34 @@
 }
 
 .brandmark__name {
+  display: inline-flex;
+  align-items: center;
   font-family: var(--serif);
   font-size: 1.7rem;
   font-weight: 700;
   letter-spacing: 0.015em;
   line-height: 0.95;
+}
+
+/* The logo mark takes the place of the B in "Brandora". */
+.brandora-mark {
+  display: inline-block;
+  height: 0.68em;
+  width: auto;
+  flex: none;
+  vertical-align: -0.02em;
+  margin-right: 0.03em;
+  color: inherit;
+}
+
+.brandmark__name .brandora-mark {
+  vertical-align: middle;
+  margin-right: 0.04em;
+  transition: transform 0.5s var(--ease);
+}
+
+.brandmark:hover .brandora-mark {
+  transform: rotate(-10deg);
 }
 
 .brandmark__sub {
@@ -285,11 +289,8 @@
   color: var(--dark-text);
 }
 
-.site-footer .brandmark__seal {
-  background: transparent;
-  box-shadow:
-    inset 0 0 0 2px var(--dark),
-    inset 0 0 0 3px rgba(205, 180, 129, 0.55);
+.site-footer .brandmark__name {
+  color: var(--dark-text);
 }
 
 .site-footer .brandmark__name {

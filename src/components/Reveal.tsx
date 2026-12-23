@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { withBrandMark } from './Brandmark';
 
 /**
  * A plain wrapper. Content is always visible: it no longer waits for a scroll
@@ -32,5 +33,5 @@ export function AnimatedHeading({
   delay?: number;
 }) {
   const Tag = as;
-  return <Tag className={className}>{text}</Tag>;
+  return <Tag className={className}>{withBrandMark(text)}</Tag>;
 }

@@ -1,4 +1,4 @@
-# Brandora — A Living Museum of Global Business History
+# <img src="public/favicon.svg" alt="Brandora logo" height="30" align="absmiddle"> randora — A Living Museum of Global Business History
 
 Brandora is a small, fast museum on the web. It tells the story of companies that rose, fell or changed the world — through brand journeys, founders, products, a timeline, case studies and the lessons behind them.
 

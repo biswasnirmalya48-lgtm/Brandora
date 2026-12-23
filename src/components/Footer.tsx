@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useReducedMotion } from 'framer-motion';
 import { Icon } from './Icon';
+import { BrandoraMark } from './Brandmark';
 
 const COLUMNS = [
   {
@@ -42,11 +43,11 @@ export function Footer() {
         <div className="site-footer__top">
           <div className="site-footer__brand">
             <Link to="/" className="brandmark brandmark--footer">
-              <span className="brandmark__seal" aria-hidden="true">
-                <Icon name="landmark" size={20} />
-              </span>
               <span className="brandmark__text">
-                <span className="brandmark__name">Brandora</span>
+                <span className="brandmark__name">
+                  <BrandoraMark className="brandora-mark" />
+                  randora
+                </span>
               </span>
             </Link>
             <p className="site-footer__tagline">Every brand has a story. Every story has a lesson.</p>
