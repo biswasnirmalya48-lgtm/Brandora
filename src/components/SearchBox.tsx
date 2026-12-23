@@ -95,7 +95,7 @@ export function HeroSearch() {
           aria-controls="hero-search-results"
         />
         <button type="submit" className="btn btn--primary hero-search__submit">
-          <span>Search the archive</span>
+          <span>Search</span>
           <Icon name="arrowRight" size={18} />
         </button>
       </form>
