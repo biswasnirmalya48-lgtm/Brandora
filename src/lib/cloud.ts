@@ -1,5 +1,5 @@
-import { answerQuestion, type ResearchAnswer } from './researcher';
-import type { Bookmark } from './settings';
+import { answerQuestion, type ResearchAnswer } from './researcher.js';
+import type { Bookmark } from './settings.js';
 
 const DEVICE_KEY = 'brandora.device.v1';
 

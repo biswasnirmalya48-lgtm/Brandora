@@ -1,5 +1,5 @@
-import type { Story } from './types';
-import { wiki, web } from './helpers';
+import type { Story } from './types.js';
+import { wiki, web } from './helpers.js';
 
 export const STORIES: Story[] = [
   {

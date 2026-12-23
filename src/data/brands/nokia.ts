@@ -1,5 +1,5 @@
-import type { Brand } from '../types';
-import { wiki, web } from '../helpers';
+import type { Brand } from '../types.js';
+import { wiki, web } from '../helpers.js';
 
 export const nokia: Brand = {
   slug: 'nokia',

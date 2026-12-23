@@ -1,5 +1,5 @@
-import { BRANDS, FOUNDERS, STORIES, OBJECTS, brandBySlug } from '../data';
-import type { Brand, BrandStatus, Story } from '../data/types';
+import { BRANDS, FOUNDERS, STORIES, OBJECTS, brandBySlug } from '../data/index.js';
+import type { Brand, BrandStatus, Story } from '../data/types.js';
 
 export interface SearchResult {
   type: 'brand' | 'founder' | 'story' | 'event' | 'object';

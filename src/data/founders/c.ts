@@ -1,5 +1,5 @@
-import type { Founder } from '../types';
-import { wiki } from '../helpers';
+import type { Founder } from '../types.js';
+import { wiki } from '../helpers.js';
 
 export const foundersC: Founder[] = [
   {

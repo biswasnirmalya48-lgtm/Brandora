@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { cleanDeviceId, isMethod, parseBody, sendError, single } from './_lib/http';
-import { dbEnabled, listBookmarks, replaceBookmarks, type StoredBookmark } from './_lib/db';
+import { cleanDeviceId, isMethod, parseBody, sendError, single } from './_lib/http.js';
+import { dbEnabled, listBookmarks, replaceBookmarks, type StoredBookmark } from './_lib/db.js';
 
 interface BookmarksBody {
   deviceId?: unknown;
