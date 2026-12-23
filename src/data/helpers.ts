@@ -1,4 +1,4 @@
-import type { SourceRef } from './types';
+import type { SourceRef } from './types.js';
 
 /** Wikipedia source reference. */
 export const wiki = (label: string, page: string): SourceRef => ({

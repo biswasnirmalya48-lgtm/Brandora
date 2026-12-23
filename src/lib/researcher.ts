@@ -1,6 +1,6 @@
-import { BRANDS, FOUNDERS, OBJECTS, STATUS_LABELS, brandBySlug, founderBySlug, storyBySlug } from '../data';
-import type { Brand, EventCategory, Founder, SourceRef, TimelineEvent } from '../data/types';
-import { normalizeText } from './archive';
+import { BRANDS, FOUNDERS, OBJECTS, STATUS_LABELS, brandBySlug, founderBySlug, storyBySlug } from '../data/index.js';
+import type { Brand, EventCategory, Founder, SourceRef, TimelineEvent } from '../data/types.js';
+import { normalizeText } from './archive.js';
 
 export type AnswerMode = 'simple' | 'advanced';
 

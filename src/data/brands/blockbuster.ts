@@ -1,5 +1,5 @@
-import type { Brand } from '../types';
-import { wiki } from '../helpers';
+import type { Brand } from '../types.js';
+import { wiki } from '../helpers.js';
 
 export const blockbuster: Brand = {
   slug: 'blockbuster',

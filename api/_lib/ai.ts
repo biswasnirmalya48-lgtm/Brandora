@@ -1,6 +1,6 @@
-import { BRANDS, brandBySlug, founderBySlug } from '../../src/data';
-import type { Brand } from '../../src/data/types';
-import type { AnswerMode, ResearchAnswer } from '../../src/lib/researcher';
+import { BRANDS, brandBySlug, founderBySlug } from '../../src/data/index.js';
+import type { Brand } from '../../src/data/types.js';
+import type { AnswerMode, ResearchAnswer } from '../../src/lib/researcher.js';
 
 const API_KEY = process.env.GROQ_API_KEY || process.env.AI_API_KEY || '';
 const BASE_URL = (process.env.AI_BASE_URL || 'https://api.groq.com/openai/v1').replace(/\/+$/, '');

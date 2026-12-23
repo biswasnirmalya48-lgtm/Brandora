@@ -1,15 +1,15 @@
-import type { Brand, BrandStatus, Chapter, TimelineEvent } from './types';
-import { apple } from './brands/apple';
-import { ford } from './brands/ford';
-import { cocaCola } from './brands/coca-cola';
-import { kodak } from './brands/kodak';
-import { nokia } from './brands/nokia';
-import { toyota } from './brands/toyota';
-import { sony } from './brands/sony';
-import { blockbuster } from './brands/blockbuster';
-import { starbucks } from './brands/starbucks';
-import { FOUNDERS, founderBySlug } from './founders';
-import { STORIES, storyBySlug } from './stories';
+import type { Brand, BrandStatus, Chapter, TimelineEvent } from './types.js';
+import { apple } from './brands/apple.js';
+import { ford } from './brands/ford.js';
+import { cocaCola } from './brands/coca-cola.js';
+import { kodak } from './brands/kodak.js';
+import { nokia } from './brands/nokia.js';
+import { toyota } from './brands/toyota.js';
+import { sony } from './brands/sony.js';
+import { blockbuster } from './brands/blockbuster.js';
+import { starbucks } from './brands/starbucks.js';
+import { FOUNDERS, founderBySlug } from './founders/index.js';
+import { STORIES, storyBySlug } from './stories.js';
 import {
   OBJECTS,
   LESSONS,
@@ -17,12 +17,12 @@ import {
   INDUSTRY_INFO,
   COUNTRY_ORDER,
   COUNTRY_INFO,
-} from './extras';
+} from './extras.js';
 
 export { FOUNDERS, founderBySlug, STORIES, storyBySlug, OBJECTS, LESSONS, INDUSTRY_INFO, COUNTRY_INFO };
-export { IMAGES, IMAGE_LIST, getImage, imgSrc, KIND_LABELS } from './images';
-export type { ImageKind } from './images';
-export { EVENT_CATEGORIES, CATEGORY_LABELS } from './types';
+export { IMAGES, IMAGE_LIST, getImage, imgSrc, KIND_LABELS } from './images.js';
+export type { ImageKind } from './images.js';
+export { EVENT_CATEGORIES, CATEGORY_LABELS } from './types.js';
 
 export const BRANDS: Brand[] = [apple, ford, cocaCola, kodak, nokia, toyota, sony, blockbuster, starbucks];
 

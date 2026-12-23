@@ -1,8 +1,8 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { answerQuestion, type AnswerMode, type ResearchAnswer } from '../src/lib/researcher';
-import { cleanDeviceId, isMethod, parseBody, sendError, single } from './_lib/http';
-import { countRecentResearch, dbEnabled, listResearch, saveResearch } from './_lib/db';
-import { aiEnabled, aiRewrite } from './_lib/ai';
+import { answerQuestion, type AnswerMode, type ResearchAnswer } from '../src/lib/researcher.js';
+import { cleanDeviceId, isMethod, parseBody, sendError, single } from './_lib/http.js';
+import { countRecentResearch, dbEnabled, listResearch, saveResearch } from './_lib/db.js';
+import { aiEnabled, aiRewrite } from './_lib/ai.js';
 
 interface ResearchBody {
   question?: unknown;

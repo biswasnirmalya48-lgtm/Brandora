@@ -1,4 +1,4 @@
-import type { ArchiveObject, LessonCard } from './types';
+import type { ArchiveObject, LessonCard } from './types.js';
 
 export const OBJECTS: ArchiveObject[] = [
   {
