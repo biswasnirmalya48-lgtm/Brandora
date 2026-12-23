@@ -140,3 +140,7 @@ Still to do:
 - Portfolio: <https://nirmalya-biswas.vercel.app>
 - LinkedIn: <https://www.linkedin.com/in/nirmalya-biswas-13bbba42a>
 - Email: <biswasnirmalya48@gmail.com>
+
+## License
+
+MIT License. Copyright (c) 2026 Nirmalya Biswas. See [LICENSE](LICENSE) for the full text.
