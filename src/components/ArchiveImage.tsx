@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { getImage, imgFull, imgSrc, imgSrcSet } from '../data/images';
+import { getImage, imgSrc, imgSrcSet } from '../data/images';
 import { Icon } from './Icon';
 import { Modal } from './Modal';
 
@@ -65,7 +65,7 @@ export function ArchiveImage({
         </button>
         <figure className="lightbox__figure">
           <div className="lightbox__media">
-            <img src={imgFull(id)} alt={alt} width={meta.width} height={meta.height} decoding="async" />
+            <img src={imgSrc(id, 960)} alt={alt} width={meta.width} height={meta.height} decoding="async" />
           </div>
           <figcaption className="lightbox__caption">
             <p className="lightbox__title">{meta.caption}</p>
