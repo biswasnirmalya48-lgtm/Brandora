@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { getImage } from '../data/images';
+import { getImage, imgFull, imgSrc, imgSrcSet } from '../data/images';
 import { Icon } from './Icon';
 import { Modal } from './Modal';
 
@@ -12,6 +12,8 @@ interface ArchiveImageProps {
   ratio?: string;
   className?: string;
   showCaption?: boolean;
+  /** Browser sizes hint, so it picks the smallest useful file. */
+  sizes?: string;
   priority?: boolean;
   /** Extra content shown under the caption of a plate (for example, usage links). */
   children?: ReactNode;
@@ -33,6 +35,7 @@ export function ArchiveImage({
   ratio,
   className = '',
   showCaption = true,
+  sizes,
   priority = false,
   children,
 }: ArchiveImageProps) {
@@ -44,6 +47,7 @@ export function ArchiveImage({
   const contain = meta.kind === 'advertisement' || meta.kind === 'document';
   const alt = meta.alt || meta.caption;
   const loading = priority ? 'eager' : 'lazy';
+  const sizesHint = sizes ?? (variant === 'frame' ? '(max-width: 560px) 92vw, (max-width: 1020px) 46vw, 31vw' : '(max-width: 720px) 92vw, (max-width: 1020px) 60vw, 46vw');
   const fetchPriority = priority ? ('high' as const) : undefined;
   const licenseNode = meta.licenseUrl ? (
     <a href={meta.licenseUrl} target="_blank" rel="noreferrer noopener">
@@ -61,7 +65,7 @@ export function ArchiveImage({
         </button>
         <figure className="lightbox__figure">
           <div className="lightbox__media">
-            <img src={meta.file} alt={alt} width={meta.width} height={meta.height} />
+            <img src={imgFull(id)} alt={alt} width={meta.width} height={meta.height} decoding="async" />
           </div>
           <figcaption className="lightbox__caption">
             <p className="lightbox__title">{meta.caption}</p>
@@ -91,7 +95,9 @@ export function ArchiveImage({
           aria-label={`Enlarge image: ${meta.caption}`}
         >
           <img
-            src={meta.file}
+            src={imgSrc(id)}
+            srcSet={imgSrcSet(id)}
+            sizes={sizesHint}
             alt={alt}
             width={meta.width}
             height={meta.height}
@@ -120,7 +126,17 @@ export function ArchiveImage({
   if (variant === 'plain') {
     return (
       <figure className={`img-plain ${className}`.trim()}>
-        <img src={meta.file} alt={alt} width={meta.width} height={meta.height} loading={loading} decoding="async" />
+        <img
+          src={imgSrc(id)}
+          srcSet={imgSrcSet(id)}
+          sizes={sizesHint}
+          alt={alt}
+          width={meta.width}
+          height={meta.height}
+          loading={loading}
+          fetchPriority={fetchPriority}
+          decoding="async"
+        />
         {showCaption && (
           <figcaption>
             {meta.caption} <span className="muted">({meta.dateLabel} · {meta.creator} · {meta.license})</span>
@@ -141,7 +157,9 @@ export function ArchiveImage({
         aria-label={`Enlarge image: ${meta.caption}`}
       >
         <img
-          src={meta.file}
+          src={imgSrc(id)}
+          srcSet={imgSrcSet(id)}
+          sizes={sizesHint}
           alt={alt}
           width={meta.width}
           height={meta.height}

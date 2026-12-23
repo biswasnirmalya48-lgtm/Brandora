@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import type { Founder } from '../data/types';
 import { brandBySlug } from '../data';
-import { imgSrc } from '../data/images';
+import { imgSrc, imgSrcSet } from '../data/images';
 
 function initials(name: string): string {
   return name
@@ -26,7 +26,7 @@ export function FounderCard({ founder, tone = 'light' }: { founder: Founder; ton
     <article className={`fcard fcard--${tone}`}>
       <div className="fcard__frame">
         {founder.image ? (
-          <img src={imgSrc(founder.image)} alt={`Portrait of ${founder.name}`} loading="lazy" decoding="async" />
+          <img src={imgSrc(founder.image)} srcSet={imgSrcSet(founder.image)} sizes="(max-width: 680px) 45vw, (max-width: 1080px) 30vw, 23vw" alt={`Portrait of ${founder.name}`} loading="lazy" decoding="async" />
         ) : (
           <span className="fcard__placeholder" aria-hidden="true">
             {initials(founder.name)}

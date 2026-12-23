@@ -306,7 +306,7 @@ export function ResearcherPage() {
                     ask(input);
                   }
                 }}
-                placeholder="Ask about a company, a founder, a product or a decision…"
+                placeholder="Ask a question…"
                 rows={2}
               />
               <button type="submit" className="btn btn--primary research-composer__send" disabled={pending || input.trim().length === 0}>

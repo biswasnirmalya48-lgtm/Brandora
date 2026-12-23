@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import type { Story } from '../data/types';
-import { getImage, imgSrc } from '../data/images';
+import { getImage, imgSrc, imgSrcSet } from '../data/images';
 import { Icon } from './Icon';
 
 export function StoryCard({ story, variant = 'feature' }: { story: Story; variant?: 'feature' | 'row' | 'stack' }) {
@@ -8,7 +8,7 @@ export function StoryCard({ story, variant = 'feature' }: { story: Story; varian
   return (
     <article className={`story-card story-card--${variant}`}>
       <div className="story-card__media">
-        <img src={imgSrc(story.image)} alt={image?.alt ?? ''} loading="lazy" decoding="async" />
+        <img src={imgSrc(story.image)} srcSet={imgSrcSet(story.image)} sizes="(max-width: 680px) 92vw, (max-width: 1024px) 46vw, 31vw" alt={image?.alt ?? ''} loading="lazy" decoding="async" />
       </div>
       <div className="story-card__body">
         <h3 className="story-card__title">

@@ -82,7 +82,7 @@ function StoryArticle({ story }: { story: Story }) {
             <BookmarkButton item={bookmark} variant="ghost" />
           </div>
         </div>
-        <div className="container story-hero__media">
+        <div className="container container--narrow story-hero__media">
           <ArchiveImage id={story.image} variant="frame" priority ratio="16 / 9" />
         </div>
       </header>
@@ -182,7 +182,7 @@ function StoryArticle({ story }: { story: Story }) {
           {brand && (
             <div className="brand-related__group">
               <h2 className="brand-related__title">The full journey</h2>
-              <BrandCard brand={brand} variant="index" />
+              <BrandCard brand={brand} variant="compact" />
             </div>
           )}
           {relatedBrands.length > 0 && (

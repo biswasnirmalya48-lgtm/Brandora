@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { KEY_EVENTS, CATEGORY_LABELS, brandBySlug, imgSrc } from '../data';
+import { KEY_EVENTS, CATEGORY_LABELS, brandBySlug } from '../data';
+import { imgSrc, imgSrcSet } from '../data/images';
 import { Page } from '../components/Page';
 import { AnimatedHeading, Reveal } from '../components/Reveal';
 import { SectionHeading } from '../components/SectionHeading';
@@ -37,7 +38,7 @@ export function DiscoverPage() {
           <Reveal>
             <article className="discover-card">
               <div className="discover-card__media">
-                {event.image && <ArchiveImage id={event.image} variant="plate" priority />}
+                {event.image && <ArchiveImage id={event.image} variant="plate" priority sizes="(max-width: 1020px) 92vw, 46vw" />}
               </div>
               <div className="discover-card__body">
                 <p className="eyebrow">
@@ -95,7 +96,7 @@ export function DiscoverPage() {
               {upcoming.map((item) => (
                 <Link key={item.id} to={`/brand/${item.brandSlug}#${item.id}`} className="discover-mini">
                   <span className="discover-mini__media">
-                    <img src={imgSrc(item.image ?? '')} alt="" loading="lazy" decoding="async" />
+                    <img src={imgSrc(item.image ?? '', 480)} srcSet={imgSrcSet(item.image ?? '')} sizes="(max-width: 560px) 92vw, (max-width: 760px) 46vw, 30vw" alt="" loading="lazy" decoding="async" />
                   </span>
                   <span className="discover-mini__year">{item.year}</span>
                   <span className="discover-mini__title">{item.title}</span>

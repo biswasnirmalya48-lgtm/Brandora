@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { usePrefs } from '../lib/settings';
-import { imgSrc } from '../data/images';
+import { imgSrc, imgSrcSet } from '../data/images';
 import { Page } from '../components/Page';
 import { AnimatedHeading, Reveal } from '../components/Reveal';
 import { Icon } from '../components/Icon';
@@ -67,7 +67,7 @@ export function BookmarksPage() {
                     <li className="saved-item">
                       <Link to={item.path} className="saved-item__main">
                         {item.image ? (
-                          <img className="saved-item__image" src={imgSrc(item.image)} alt="" loading="lazy" decoding="async" />
+                          <img className="saved-item__image" src={imgSrc(item.image, 480)} srcSet={imgSrcSet(item.image)} sizes="118px" alt="" loading="lazy" decoding="async" />
                         ) : (
                           <span className="saved-item__placeholder" aria-hidden="true">
                             <Icon name="book" size={24} />

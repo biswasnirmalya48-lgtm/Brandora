@@ -2,7 +2,7 @@ import { useRef } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import type { Founder } from '../data/types';
 import { brandBySlug, founderBySlug } from '../data';
-import { imgSrc } from '../data/images';
+import { imgSrc, imgSrcSet } from '../data/images';
 import { usePrefs } from '../lib/settings';
 import { Page } from '../components/Page';
 import { AnimatedHeading, Reveal } from '../components/Reveal';
@@ -61,7 +61,7 @@ function FounderProfile({ founder }: { founder: Founder }) {
             <div className="founder-hero__portrait">
               {founder.image ? (
                 <figure className="founder-portrait">
-                  <img src={imgSrc(founder.image)} alt={`Portrait of ${founder.name}`} fetchPriority="high" />
+                  <img src={imgSrc(founder.image)} srcSet={imgSrcSet(founder.image)} sizes="(max-width: 1020px) 320px, 360px" alt={`Portrait of ${founder.name}`} fetchPriority="high" decoding="async" />
                 </figure>
               ) : (
                 <span className="founder-portrait founder-portrait--placeholder" aria-hidden="true">
