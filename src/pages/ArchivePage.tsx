@@ -74,7 +74,8 @@ export function ArchivePage() {
                     id={image.id}
                     variant="frame"
                     showCaption={false}
-                    ratio={`${image.width} / ${image.height}`}
+                    ratio="4 / 3"
+                    sizes="(max-width: 560px) 92vw, (max-width: 1020px) 46vw, 31vw"
                   />
                   <div className="archive-item__caption">
                     <p className="archive-item__text">{image.caption}</p>

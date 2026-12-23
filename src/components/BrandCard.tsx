@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import type { Brand } from '../data/types';
 import { STATUS_LABELS } from '../data';
-import { imgSrc } from '../data/images';
+import { imgSrc, imgSrcSet } from '../data/images';
 import { Icon } from './Icon';
 
 export function OutcomeTag({ brand }: { brand: Brand }) {
@@ -29,7 +29,7 @@ export function BrandCard({
     return (
       <Link to={`/brand/${brand.slug}`} className="bcard-compact">
         <span className="bcard-compact__media">
-          <img src={imgSrc(brand.heroImage)} alt="" loading="lazy" decoding="async" />
+          <img src={imgSrc(brand.heroImage)} srcSet={imgSrcSet(brand.heroImage)} sizes="(max-width: 680px) 92vw, (max-width: 1020px) 46vw, 30vw" alt="" loading="lazy" decoding="async" />
         </span>
         <span className="bcard-compact__body">
           <span className="eyebrow">
@@ -46,7 +46,7 @@ export function BrandCard({
   return (
     <article className="bcard-simple">
       <Link to={`/brand/${brand.slug}`} className="bcard-simple__media" aria-hidden="true" tabIndex={-1}>
-        <img src={imgSrc(brand.heroImage)} alt="" loading="lazy" decoding="async" />
+        <img src={imgSrc(brand.heroImage)} srcSet={imgSrcSet(brand.heroImage)} sizes="(max-width: 680px) 92vw, (max-width: 1020px) 46vw, 30vw" alt="" loading="lazy" decoding="async" />
       </Link>
       <div className="bcard-simple__body">
         <div className="bcard-simple__meta">

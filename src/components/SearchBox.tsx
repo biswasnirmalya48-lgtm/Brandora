@@ -1,7 +1,7 @@
 import { useDeferredValue, useEffect, useId, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { searchArchive, type SearchResult } from '../lib/archive';
-import { imgSrc } from '../data/images';
+import { imgSrc, imgSrcSet } from '../data/images';
 import { Icon } from './Icon';
 import { Modal } from './Modal';
 
@@ -18,7 +18,7 @@ function ResultRow({ result, onPick }: { result: SearchResult; onPick: (result: 
     <li>
       <button type="button" className="search-result" onClick={() => onPick(result)}>
         {result.image ? (
-          <img className="search-result__thumb" src={imgSrc(result.image)} alt="" width={64} height={48} loading="lazy" />
+          <img className="search-result__thumb" src={imgSrc(result.image, 480)} srcSet={imgSrcSet(result.image)} sizes="68px" alt="" width={64} height={48} loading="lazy" decoding="async" />
         ) : (
           <span className="search-result__thumb search-result__thumb--icon">
             <Icon name="book" size={20} />

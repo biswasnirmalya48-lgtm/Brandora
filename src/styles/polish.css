@@ -1,0 +1,171 @@
+/* ==========================================================================
+   BRANDORA — Final polish: no sideways scroll, even pictures, tidy on phones
+   Loaded last so these rules win.
+   ========================================================================== */
+
+/* No element may push the page wider than the screen. */
+html,
+body {
+  overflow-x: hidden;
+}
+
+body {
+  min-width: 0;
+}
+
+img {
+  max-width: 100%;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  overflow-wrap: break-word;
+}
+
+/* ---------- Phone and small-laptop header ---------- */
+
+@media (max-width: 900px) {
+  .site-nav {
+    display: none;
+  }
+
+  .site-header__inner {
+    gap: 0.5rem;
+  }
+
+  .brandmark {
+    min-width: 0;
+  }
+
+  .brandmark__text {
+    min-width: 0;
+  }
+
+  .brandmark__name {
+    font-size: 1.5rem;
+  }
+
+  .brandmark__sub {
+    display: none;
+  }
+
+  .site-header__actions {
+    gap: 0.2rem;
+  }
+
+  .header-btn {
+    min-width: 44px;
+    justify-content: center;
+    padding-inline: 0.55rem;
+  }
+}
+
+@media (max-width: 620px) {
+  .header-btn span {
+    display: none;
+  }
+
+  .header-btn {
+    padding-inline: 0.35rem;
+  }
+
+  .brandmark__seal {
+    width: 38px;
+    height: 38px;
+  }
+
+  .brandmark__name {
+    font-size: 1.35rem;
+  }
+
+  .simple-hero__title {
+    font-size: clamp(2.7rem, 14vw, 5rem);
+  }
+
+  .simple-hero__motto {
+    font-size: clamp(1.15rem, 5vw, 1.5rem);
+  }
+}
+
+/* ---------- Even picture frames ---------- */
+
+/* Chapter pictures: one shape for every chapter, faces kept in view. */
+.chapter__figure .plate__media img {
+  object-position: center 30%;
+}
+
+/* Brand gallery: same frame for every picture. */
+.gallery-grid .img-frame__media img {
+  object-position: center 30%;
+}
+
+/* Archive: a tidy wall instead of uneven columns. */
+.archive-columns {
+  columns: auto;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(1.1rem, 1.8vw, 1.6rem);
+  align-items: start;
+}
+
+.archive-item {
+  margin-bottom: 0;
+}
+
+.archive-item .img-frame__media img {
+  object-position: center 24%;
+}
+
+/* The lead case study: wide, but never taller than a screen allows. */
+.stories-page .stories-lead {
+  max-width: min(100%, 940px);
+  margin: 0 auto clamp(2.2rem, 4vw, 3.2rem);
+}
+
+.stories-page .stories-lead .story-card__media {
+  max-height: 430px;
+}
+
+.stories-page .stories-lead .story-card__media img {
+  object-position: center 35%;
+}
+
+/* Home story cards: equal picture height in every card. */
+.home-stories .story-card__media {
+  aspect-ratio: 16 / 9;
+}
+
+.home-stories .story-card__title {
+  font-size: clamp(1.4rem, 2.1vw, 1.7rem);
+}
+
+/* Discover pictures: equal frames. */
+.discover-card__media .plate__media img {
+  object-position: center 35%;
+}
+
+/* ---------- Sticky side panel cannot overlap the story ---------- */
+
+.chapter-aside__inner {
+  max-height: calc(100vh - var(--header-h) - 2.2rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* ---------- Small screens: comfortable spacing ---------- */
+
+@media (max-width: 680px) {
+  .reading-bar {
+    position: sticky;
+  }
+
+  .next-link__link {
+    padding-top: 18px;
+  }
+
+  .site-footer__cols {
+    grid-template-columns: 1fr;
+  }
+}

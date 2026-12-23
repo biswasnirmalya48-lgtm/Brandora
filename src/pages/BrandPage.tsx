@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import type { Brand } from '../data/types';
 import { BRANDS, brandBySlug, founderBySlug, storyBySlug } from '../data';
-import { imgSrc } from '../data/images';
+import { imgSrc, imgSrcSet } from '../data/images';
 import { usePrefs } from '../lib/settings';
 import { Page } from '../components/Page';
 import { AnimatedHeading, Reveal } from '../components/Reveal';
@@ -104,7 +104,7 @@ function BrandStory({ brand }: { brand: Brand }) {
             </div>
 
             <div className="profile-hero__visual">
-              <ArchiveImage id={brand.heroImage} variant="plate" priority />
+              <ArchiveImage id={brand.heroImage} variant="plate" priority sizes="(max-width: 1020px) 92vw, 44vw" />
               <span className="profile-hero__seal">
                 <Roundel monogram={brand.monogram} size="xl" tone="paper" label={`${brand.name} monogram`} />
               </span>
@@ -226,7 +226,7 @@ function BrandStory({ brand }: { brand: Brand }) {
 
                 {chapter.image && (
                   <div className="chapter__figure">
-                    <ArchiveImage id={chapter.image} variant="plate" />
+                    <ArchiveImage id={chapter.image} variant="plate" ratio="3 / 2" sizes="(max-width: 1020px) 92vw, 58vw" />
                   </div>
                 )}
 
@@ -285,7 +285,7 @@ function BrandStory({ brand }: { brand: Brand }) {
           <div className="gallery-grid">
             {brand.gallery.map((id, index) => (
               <Reveal key={id} delay={(index % 3) * 0.05}>
-                <ArchiveImage id={id} variant="frame" />
+                <ArchiveImage id={id} variant="frame" sizes="(max-width: 560px) 92vw, (max-width: 1020px) 46vw, 31vw" />
               </Reveal>
             ))}
           </div>
@@ -329,7 +329,7 @@ function BrandStory({ brand }: { brand: Brand }) {
                 {founders.map((founder) => (
                   <Link key={founder.slug} to={`/founder/${founder.slug}`} className="founder-chip">
                     {founder.image ? (
-                      <img src={imgSrc(founder.image)} alt="" loading="lazy" />
+                      <img src={imgSrc(founder.image, 480)} srcSet={imgSrcSet(founder.image)} sizes="54px" alt="" loading="lazy" decoding="async" />
                     ) : (
                       <span className="founder-chip__placeholder" aria-hidden="true">
                         {founder.name

@@ -25,6 +25,7 @@ import './styles/pages-more.css';
 import './styles/cloud.css';
 import './styles/responsive.css';
 import './styles/simple.css';
+import './styles/polish.css';
 
 import App from './App';
 

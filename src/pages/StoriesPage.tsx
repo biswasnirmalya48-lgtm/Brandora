@@ -22,7 +22,7 @@ export function StoriesPage() {
 
       <section className="section section--paper" aria-label="All case studies">
         <div className="container">
-          <Reveal>
+          <Reveal className="stories-lead">
             <StoryCard story={lead} variant="feature" />
           </Reveal>
           <div className="stories-index">

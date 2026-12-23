@@ -8,3 +8,8 @@ dist-ssr
 *.local
 .DS_Store
 .env*
+
+# Generated picture copies (built by scripts/optimize-images.mjs)
+public/images/w480
+public/images/w960
+public/images/w1600
