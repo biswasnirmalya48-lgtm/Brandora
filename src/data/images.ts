@@ -1,4 +1,4 @@
-import manifest from './images.json';
+import manifest from './images.json' with { type: 'json' };
 
 export type ImageKind = 'photograph' | 'portrait' | 'object' | 'advertisement' | 'building' | 'document';
 
