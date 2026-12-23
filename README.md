@@ -136,6 +136,8 @@ Still to do:
 
 **Nirmalya Biswas**
 
+Made by Nirmalya with love ♥
+
 - Portfolio: <https://nirmalya-biswas.vercel.app>
 - LinkedIn: <https://www.linkedin.com/in/nirmalya-biswas-13bbba42a>
 - Email: <biswasnirmalya48@gmail.com>
