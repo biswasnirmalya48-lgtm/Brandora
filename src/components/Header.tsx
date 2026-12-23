@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { usePrefs } from '../lib/settings';
 import { Icon } from './Icon';
+import { BrandoraMark } from './Brandmark';
 import { Modal } from './Modal';
 import { SearchOverlay } from './SearchBox';
 
@@ -46,11 +47,11 @@ export function Header() {
       <header className="site-header">
         <div className="container site-header__inner">
           <Link to="/" className="brandmark" aria-label="Brandora — home">
-            <span className="brandmark__seal" aria-hidden="true">
-              <Icon name="landmark" size={20} />
-            </span>
             <span className="brandmark__text">
-              <span className="brandmark__name">Brandora</span>
+              <span className="brandmark__name">
+                <BrandoraMark className="brandora-mark" />
+                randora
+              </span>
               <span className="brandmark__sub">A living museum of business history</span>
             </span>
           </Link>
