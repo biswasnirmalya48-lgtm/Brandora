@@ -26,3 +26,9 @@ CREATE TABLE IF NOT EXISTS research_queries (
 
 CREATE INDEX IF NOT EXISTS research_queries_device_time
   ON research_queries (device_id, created_at DESC);
+
+-- Server access: the API functions use the service_role key.
+GRANT USAGE ON SCHEMA public TO service_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.bookmarks TO service_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.research_queries TO service_role;
+GRANT USAGE, SELECT ON SEQUENCE public.research_queries_id_seq TO service_role;
