@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createHash } from 'node:crypto';
 import researchHandler from '../../api/research.js';
 import { resetRateLimiters } from '../../api/_lib/rateLimit.js';
 import { bearer, invoke } from '../helpers/http.js';
+import { hashOf, lookupByHash, pastIso, tokenRecord } from '../helpers/device.js';
+import { createRateBackend, type RateBackend } from '../helpers/rateStore.js';
 
 const mocks = vi.hoisted(() => ({
   dbEnabled: true,
@@ -11,6 +12,9 @@ const mocks = vi.hoisted(() => ({
   saveResearch: vi.fn(),
   findDeviceByTokenHash: vi.fn(),
   registerDevice: vi.fn(),
+  rotateDeviceToken: vi.fn(),
+  revokeDevice: vi.fn(),
+  checkDistributedRateLimit: vi.fn(),
   listBookmarks: vi.fn(),
   replaceBookmarks: vi.fn(),
   deleteBookmarks: vi.fn(),
@@ -29,24 +33,33 @@ const ALICE_TOKEN = 'a'.repeat(43);
 const ALICE_ID = '11111111-1111-4111-8111-111111111111';
 const BOB_TOKEN = 'b'.repeat(43);
 const BOB_ID = '22222222-2222-4222-8222-222222222222';
-const ALICE_HASH = createHash('sha256').update(ALICE_TOKEN).digest('hex');
-const BOB_HASH = createHash('sha256').update(BOB_TOKEN).digest('hex');
+const EXPIRED_TOKEN = 'e'.repeat(43);
+const REVOKED_TOKEN = 'r'.repeat(43);
+const ALICE_HASH = hashOf(ALICE_TOKEN);
+const BOB_HASH = hashOf(BOB_TOKEN);
+
+let backend: RateBackend;
 
 function setupAuth(): void {
-  mocks.findDeviceByTokenHash.mockImplementation(async (hash: string) => {
-    if (hash === ALICE_HASH) return { id: ALICE_ID };
-    if (hash === BOB_HASH) return { id: BOB_ID };
-    return null;
-  });
+  mocks.findDeviceByTokenHash.mockImplementation(
+    lookupByHash([
+      { hash: ALICE_HASH, record: tokenRecord(ALICE_ID, ALICE_HASH) },
+      { hash: BOB_HASH, record: tokenRecord(BOB_ID, BOB_HASH) },
+      { hash: hashOf(EXPIRED_TOKEN), record: tokenRecord(ALICE_ID, hashOf(EXPIRED_TOKEN), { tokenExpiresAt: pastIso() }) },
+      { hash: hashOf(REVOKED_TOKEN), record: tokenRecord(ALICE_ID, hashOf(REVOKED_TOKEN), { revokedAt: pastIso(1000) }) },
+    ]),
+  );
 }
 
 beforeEach(() => {
   resetRateLimiters();
+  backend = createRateBackend();
   mocks.dbEnabled = true;
   mocks.listResearch.mockReset().mockResolvedValue([]);
   mocks.countRecentResearch.mockReset().mockResolvedValue(0);
   mocks.saveResearch.mockReset().mockResolvedValue({ id: 1, createdAt: new Date().toISOString() });
   mocks.findDeviceByTokenHash.mockReset();
+  mocks.checkDistributedRateLimit.mockReset().mockImplementation(backend.check);
   aiMocks.aiEnabled = false;
   aiMocks.aiRewrite.mockReset();
   setupAuth();
@@ -62,6 +75,14 @@ describe('GET /api/research', () => {
   it('returns 401 for an unknown token', async () => {
     const res = await invoke(researchHandler, { method: 'GET', headers: bearer('x'.repeat(43)) });
     expect(res.status).toBe(401);
+  });
+
+  it('rejects expired and revoked tokens', async () => {
+    const expired = await invoke(researchHandler, { method: 'GET', headers: bearer(EXPIRED_TOKEN) });
+    expect(expired.status).toBe(401);
+    const revoked = await invoke(researchHandler, { method: 'GET', headers: bearer(REVOKED_TOKEN) });
+    expect(revoked.status).toBe(401);
+    expect(mocks.listResearch).not.toHaveBeenCalled();
   });
 
   it('returns history only for the token owner', async () => {
@@ -123,6 +144,24 @@ describe('POST /api/research', () => {
     expect(res.status).toBe(400);
   });
 
+  it('rejects an oversized request body with 413', async () => {
+    const res = await invoke(researchHandler, {
+      method: 'POST',
+      headers: { 'content-length': '1000000' },
+      body: { question: 'Why did Kodak fail?' },
+    });
+    expect(res.status).toBe(413);
+  });
+
+  it('rejects a cross-origin write with 403', async () => {
+    const res = await invoke(researchHandler, {
+      method: 'POST',
+      headers: { origin: 'https://evil.example', host: 'brandora.example' },
+      body: { question: 'Why did Kodak fail?' },
+    });
+    expect(res.status).toBe(403);
+  });
+
   it('answers anonymously without saving when no token is sent', async () => {
     const res = await invoke(researchHandler, {
       method: 'POST',
@@ -137,13 +176,15 @@ describe('POST /api/research', () => {
     expect(mocks.countRecentResearch).not.toHaveBeenCalled();
   });
 
-  it('returns 401 for an invalid token', async () => {
-    const res = await invoke(researchHandler, {
-      method: 'POST',
-      headers: bearer('z'.repeat(43)),
-      body: { question: 'Why did Kodak fail?' },
-    });
-    expect(res.status).toBe(401);
+  it('returns 401 for an invalid, expired or revoked token', async () => {
+    for (const token of ['z'.repeat(43), EXPIRED_TOKEN, REVOKED_TOKEN]) {
+      const res = await invoke(researchHandler, {
+        method: 'POST',
+        headers: bearer(token),
+        body: { question: 'Why did Kodak fail?' },
+      });
+      expect(res.status).toBe(401);
+    }
     expect(mocks.saveResearch).not.toHaveBeenCalled();
   });
 
@@ -201,6 +242,7 @@ describe('POST /api/research', () => {
     aiMocks.aiRewrite.mockImplementation(async (_question: string, _mode: string, base: { title: string }) => ({
       answer: { ...base, title: 'AI title' },
       model: 'test-model',
+      latencyMs: 12,
     }));
     const res = await invoke(researchHandler, {
       method: 'POST',
@@ -223,7 +265,7 @@ describe('POST /api/research', () => {
   });
 });
 
-describe('server-enforced rate limiting', () => {
+describe('server-enforced distributed rate limiting', () => {
   it('limits requests per IP even when the browser changes its device id', async () => {
     const ip = { 'x-forwarded-for': '203.0.113.50' };
     for (let i = 0; i < 20; i += 1) {
@@ -234,7 +276,6 @@ describe('server-enforced rate limiting', () => {
       });
       expect(res.status).toBe(200);
     }
-    // Attempt to bypass: new device id in the body and a new forged bearer token.
     const bypass = await invoke(researchHandler, {
       method: 'POST',
       headers: { ...ip, ...bearer('n'.repeat(43)) },
@@ -245,7 +286,7 @@ describe('server-enforced rate limiting', () => {
     expect(bypass.body).toMatchObject({ error: expect.stringContaining('Too many requests') });
   });
 
-  it('limits a single device even from rotating IP addresses', async () => {
+  it('limits a single device even from rotating IP addresses and tokens', async () => {
     for (let i = 0; i < 20; i += 1) {
       const res = await invoke(researchHandler, {
         method: 'POST',
@@ -276,6 +317,40 @@ describe('server-enforced rate limiting', () => {
       body: { question: 'Why did Kodak fail?' },
     });
     expect(other.status).toBe(200);
+  });
+
+  it('counts concurrent requests exactly once each in the shared limiter', async () => {
+    const pending = Array.from({ length: 25 }, (_, index) =>
+      invoke(researchHandler, {
+        method: 'POST',
+        headers: { 'x-forwarded-for': '192.0.2.44' },
+        body: { question: `Why did Kodak fail? ${index}` },
+      }),
+    );
+    const results = await Promise.all(pending);
+    const ok = results.filter((res) => res.status === 200).length;
+    const limited = results.filter((res) => res.status === 429).length;
+    expect(ok).toBe(20);
+    expect(limited).toBe(5);
+    expect(mocks.checkDistributedRateLimit).toHaveBeenCalled();
+  });
+
+  it('falls back to the in-memory limiter when the shared limiter fails', async () => {
+    mocks.checkDistributedRateLimit.mockRejectedValue(new Error('supabase unreachable'));
+    for (let i = 0; i < 20; i += 1) {
+      const res = await invoke(researchHandler, {
+        method: 'POST',
+        headers: { 'x-forwarded-for': '192.0.2.90' },
+        body: { question: 'Why did Kodak fail?' },
+      });
+      expect(res.status).toBe(200);
+    }
+    const limited = await invoke(researchHandler, {
+      method: 'POST',
+      headers: { 'x-forwarded-for': '192.0.2.90' },
+      body: { question: 'Why did Kodak fail?' },
+    });
+    expect(limited.status).toBe(429);
   });
 
   it('returns 405 for unsupported methods without counting a limit hit', async () => {

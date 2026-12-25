@@ -16,7 +16,7 @@ jobs:
   test:
     name: Typecheck, unit tests, build and E2E
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     env:
       CI: true
     steps:
@@ -35,8 +35,16 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
-      - name: Unit and integration tests
-        run: npm test
+      - name: Unit tests with coverage thresholds
+        run: npm run test:coverage
+
+      - name: Upload coverage summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: coverage/
+          retention-days: 7
 
       - name: Production build
         run: npm run build
@@ -44,7 +52,7 @@ jobs:
       - name: Install Playwright browser
         run: npx playwright install --with-deps chromium
 
-      - name: End-to-end tests
+      - name: End-to-end, accessibility, performance and security tests
         run: npm run test:e2e
 
       - name: Upload Playwright report
@@ -54,3 +62,30 @@ jobs:
           name: playwright-report
           path: playwright-report/
           retention-days: 7
+
+  security:
+    name: Dependency and secret scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout full history for secret scanning
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Use Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies from lockfile
+        run: npm ci
+
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Secret scan with gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

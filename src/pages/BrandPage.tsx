@@ -302,14 +302,14 @@ function BrandStory({ brand }: { brand: Brand }) {
           />
           <ol className="brand-lessons__list">
             {brand.lessons.map((lesson, index) => (
-              <Reveal key={lesson} delay={index * 0.05} className="brand-lessons__item">
-                <li>
+              <li key={lesson} className="brand-lessons__item">
+                <Reveal delay={index * 0.05} className="brand-lessons__card">
                   <span className="brand-lessons__num" aria-hidden="true">
                     {String(index + 1).padStart(2, '0')}
                   </span>
                   <p>{lesson}</p>
-                </li>
-              </Reveal>
+                </Reveal>
+              </li>
             ))}
           </ol>
           <Reveal className="legacy-card">

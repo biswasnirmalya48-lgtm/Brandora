@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import handler from '../../api/bookmarks.js';
+import { resetRateLimiters } from '../../api/_lib/rateLimit.js';
 import { bearer, invoke } from '../helpers/http.js';
+import { futureIso, hashOf, lookupByHash, pastIso, tokenRecord } from '../helpers/device.js';
+import { createRateBackend, type RateBackend } from '../helpers/rateStore.js';
 
 const mocks = vi.hoisted(() => ({
   dbEnabled: true,
@@ -9,6 +12,9 @@ const mocks = vi.hoisted(() => ({
   deleteBookmarks: vi.fn(),
   findDeviceByTokenHash: vi.fn(),
   registerDevice: vi.fn(),
+  rotateDeviceToken: vi.fn(),
+  revokeDevice: vi.fn(),
+  checkDistributedRateLimit: vi.fn(),
   countRecentResearch: vi.fn(),
   saveResearch: vi.fn(),
   listResearch: vi.fn(),
@@ -19,34 +25,36 @@ vi.mock('../../api/_lib/db.js', () => mocks);
 
 const ALICE_TOKEN = 'a'.repeat(43);
 const BOB_TOKEN = 'b'.repeat(43);
+const EXPIRED_TOKEN = 'e'.repeat(43);
+const REVOKED_TOKEN = 'r'.repeat(43);
 const ALICE_ID = '11111111-1111-4111-8111-111111111111';
 const BOB_ID = '22222222-2222-4222-8222-222222222222';
+const ALICE_HASH = hashOf(ALICE_TOKEN);
+const BOB_HASH = hashOf(BOB_TOKEN);
 
-function authByToken() {
-  mocks.findDeviceByTokenHash.mockImplementation(async (hash: string) => {
-    if (hash === hashAlice) return { id: ALICE_ID };
-    if (hash === hashBob) return { id: BOB_ID };
-    return null;
-  });
-}
+let backend: RateBackend;
 
-// The handler hashes the token with SHA-256. These tests stub findDeviceByTokenHash,
-// so the real hash is resolved through the imported auth module.
-const hashAlice = await hashTokenForTest(ALICE_TOKEN);
-const hashBob = await hashTokenForTest(BOB_TOKEN);
-
-async function hashTokenForTest(token: string): Promise<string> {
-  const { createHash } = await import('node:crypto');
-  return createHash('sha256').update(token).digest('hex');
+function setupAuth(): void {
+  mocks.findDeviceByTokenHash.mockImplementation(
+    lookupByHash([
+      { hash: ALICE_HASH, record: tokenRecord(ALICE_ID, ALICE_HASH) },
+      { hash: BOB_HASH, record: tokenRecord(BOB_ID, BOB_HASH) },
+      { hash: hashOf(EXPIRED_TOKEN), record: tokenRecord(ALICE_ID, hashOf(EXPIRED_TOKEN), { tokenExpiresAt: pastIso() }) },
+      { hash: hashOf(REVOKED_TOKEN), record: tokenRecord(ALICE_ID, hashOf(REVOKED_TOKEN), { revokedAt: futureIso(-1000) }) },
+    ]),
+  );
 }
 
 beforeEach(() => {
+  resetRateLimiters();
+  backend = createRateBackend();
   mocks.dbEnabled = true;
   mocks.listBookmarks.mockReset();
   mocks.replaceBookmarks.mockReset();
   mocks.deleteBookmarks.mockReset();
   mocks.findDeviceByTokenHash.mockReset();
-  authByToken();
+  mocks.checkDistributedRateLimit.mockReset().mockImplementation(backend.check);
+  setupAuth();
 });
 
 describe('GET /api/bookmarks', () => {
@@ -66,12 +74,25 @@ describe('GET /api/bookmarks', () => {
     expect(mocks.listBookmarks).not.toHaveBeenCalled();
   });
 
+  it('rejects expired tokens with a clear message', async () => {
+    const res = await invoke(handler, { method: 'GET', headers: bearer(EXPIRED_TOKEN) });
+    expect(res.status).toBe(401);
+    expect(res.body).toMatchObject({ error: expect.stringContaining('expired') });
+    expect(mocks.listBookmarks).not.toHaveBeenCalled();
+  });
+
+  it('rejects revoked tokens', async () => {
+    const res = await invoke(handler, { method: 'GET', headers: bearer(REVOKED_TOKEN) });
+    expect(res.status).toBe(401);
+    expect(res.body).toMatchObject({ error: expect.stringContaining('revoked') });
+    expect(mocks.listBookmarks).not.toHaveBeenCalled();
+  });
+
   it('ignores a client-supplied deviceId and uses the token owner', async () => {
     mocks.listBookmarks.mockResolvedValue([{ id: 'brand:apple', kind: 'brand', title: 'Apple', path: '/brand/apple', savedAt: 1 }]);
     const res = await invoke(handler, {
       method: 'GET',
       headers: bearer(BOB_TOKEN),
-      // Bob tries to read Alice's list by naming her device id.
       query: { deviceId: ALICE_ID },
     });
     expect(res.status).toBe(200);
@@ -140,18 +161,19 @@ describe('POST /api/bookmarks', () => {
     expect(mocks.replaceBookmarks).not.toHaveBeenCalled();
   });
 
-  it('skips invalid entries and cleans fields', async () => {
+  it('skips invalid entries and cleans fields, keeping XSS text as plain data', async () => {
     mocks.replaceBookmarks.mockResolvedValue(1);
     const res = await invoke(handler, {
       method: 'POST',
       headers: bearer(ALICE_TOKEN),
       body: {
         bookmarks: [
-          { ...valid, savedAt: 'yesterday', subtitle: '  x  ' },
+          { ...valid, title: '<img src=x onerror=alert(1)>', savedAt: 'yesterday', subtitle: '  x  ' },
           { ...valid, id: 'evil id<script>' },
           { ...valid, path: 'https://evil.example' },
           { ...valid, path: '//evil.example' },
           { ...valid, path: '/brand/../admin' },
+          { ...valid, path: '/brand/apple"><script>' },
           { ...valid, id: 'brand:other', title: '' },
           null,
           'string',
@@ -172,6 +194,35 @@ describe('POST /api/bookmarks', () => {
     const res = await invoke(handler, { method: 'POST', headers: bearer(ALICE_TOKEN), body: { bookmarks: [] } });
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({ ok: true, saved: true, count: 0 });
+  });
+
+  it('rejects an oversized body with 413', async () => {
+    const huge = { bookmarks: [{ ...valid, subtitle: 'x'.repeat(70_000) }] };
+    const res = await invoke(handler, { method: 'POST', headers: bearer(ALICE_TOKEN), body: huge });
+    expect(res.status).toBe(413);
+    expect(mocks.replaceBookmarks).not.toHaveBeenCalled();
+    const headerOnly = await invoke(handler, {
+      method: 'POST',
+      headers: { ...bearer(ALICE_TOKEN), 'content-length': '1000000' },
+      body: { bookmarks: [valid] },
+    });
+    expect(headerOnly.status).toBe(413);
+  });
+
+  it('rejects cross-origin writes with 403', async () => {
+    const res = await invoke(handler, {
+      method: 'POST',
+      headers: { ...bearer(ALICE_TOKEN), origin: 'https://evil.example', host: 'brandora.example' },
+      body: { bookmarks: [valid] },
+    });
+    expect(res.status).toBe(403);
+    expect(mocks.replaceBookmarks).not.toHaveBeenCalled();
+    const sameOrigin = await invoke(handler, {
+      method: 'POST',
+      headers: { ...bearer(ALICE_TOKEN), origin: 'https://brandora.example', host: 'brandora.example' },
+      body: { bookmarks: [valid] },
+    });
+    expect(sameOrigin.status).toBe(200);
   });
 
   it('returns 500 when the save fails', async () => {

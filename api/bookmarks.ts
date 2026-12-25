@@ -1,6 +1,14 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { authenticateDevice } from './_lib/auth.js';
-import { clientIp, isMethod, methodNotAllowed, parseObjectBody, sendError } from './_lib/http.js';
+import { authenticateDevice, sendAuthFailure } from './_lib/auth.js';
+import {
+  clientIp,
+  isMethod,
+  methodNotAllowed,
+  parseObjectBody,
+  rejectCrossOrigin,
+  rejectTooLarge,
+  sendError,
+} from './_lib/http.js';
 import {
   dbEnabled,
   deleteBookmarks,
@@ -8,11 +16,8 @@ import {
   replaceBookmarks,
   type StoredBookmark,
 } from './_lib/db.js';
-import {
-  bookmarksDeviceLimiter,
-  bookmarksIpLimiter,
-  sendRateLimited,
-} from './_lib/rateLimit.js';
+import { withObservability } from './_lib/observability.js';
+import { RATE_RULES, enforceRateLimit, sendRateLimited } from './_lib/rateLimit.js';
 
 interface BookmarksBody {
   bookmarks?: unknown;
@@ -26,9 +31,8 @@ function cleanPath(value: unknown): string {
   if (typeof value !== 'string') return '';
   const path = value.trim();
   if (path.length < 1 || path.length > 300) return '';
-  if (!path.startsWith('/') || path.startsWith('//')) return '';
-  if (/[\s\\]/.test(path) || /[\u0000-\u001f]/.test(path)) return '';
-  if (path.includes('..')) return '';
+  if (!/^\/[A-Za-z0-9/_.\-#]*$/.test(path)) return '';
+  if (path.startsWith('//') || path.includes('..')) return '';
   return path;
 }
 
@@ -60,14 +64,14 @@ function cleanBookmarks(value: unknown): StoredBookmark[] | null {
   return items;
 }
 
-/** Check that a write request is under both the IP limit and the device limit. */
-function overLimit(req: VercelRequest, deviceId: string, res: VercelResponse): boolean {
-  const ipDecision = bookmarksIpLimiter.check(`ip:${clientIp(req)}`);
+/** Check the distributed IP limit and the distributed per-device limit. */
+async function overLimit(req: VercelRequest, deviceId: string, res: VercelResponse): Promise<boolean> {
+  const ipDecision = await enforceRateLimit(RATE_RULES.bookmarksIp, `ip:${clientIp(req)}`);
   if (!ipDecision.allowed) {
     sendRateLimited(res, ipDecision, 'Too many requests. Please wait and try again.');
     return true;
   }
-  const deviceDecision = bookmarksDeviceLimiter.check(`device:${deviceId}`);
+  const deviceDecision = await enforceRateLimit(RATE_RULES.bookmarksDevice, `device:${deviceId}`);
   if (!deviceDecision.allowed) {
     sendRateLimited(res, deviceDecision, 'Too many requests. Please wait and try again.');
     return true;
@@ -78,17 +82,21 @@ function overLimit(req: VercelRequest, deviceId: string, res: VercelResponse): b
 /**
  * Saved reading for the browser that owns the bearer token.
  *
- * GET    /api/bookmarks        → saved items for the authenticated device
+ * GET    /api/bookmarks              → saved items for the authenticated device
  * POST   /api/bookmarks { bookmarks } → replace the saved list for the authenticated device
- * DELETE /api/bookmarks        → clear the saved list for the authenticated device
+ * DELETE /api/bookmarks              → clear the saved list for the authenticated device
  *
- * The device id comes only from the signed-in token. A deviceId in a query string
- * or body is ignored, so one browser cannot read or change another browser's list.
+ * The device id comes only from the token. A deviceId in a query string or body
+ * is ignored, so one browser cannot read or change another browser's list.
  */
-export default async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
+async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
   if (!isMethod(req, 'GET') && !isMethod(req, 'POST') && !isMethod(req, 'DELETE')) {
     methodNotAllowed(res, ['GET', 'POST', 'DELETE']);
     return;
+  }
+  if (!isMethod(req, 'GET')) {
+    if (rejectCrossOrigin(req, res)) return;
+    if (rejectTooLarge(req, res)) return;
   }
 
   // Without a database nothing is stored, so there is nothing to protect.
@@ -107,37 +115,23 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
 
   const auth = await authenticateDevice(req);
   if (!auth.ok) {
-    if (auth.reason === 'unavailable') {
-      sendError(res, 503, 'Could not check this device. Please try again.');
-      return;
-    }
-    sendError(res, 401, 'A valid device token is required.');
+    sendAuthFailure(res, auth);
     return;
   }
   const deviceId = auth.deviceId;
 
   if (isMethod(req, 'GET')) {
-    try {
-      const items = await listBookmarks(deviceId);
-      res.setHeader('Cache-Control', 'no-store');
-      res.status(200).json({ items, database: true });
-    } catch (error) {
-      console.error('[bookmarks] load failed', error);
-      sendError(res, 500, 'Could not load saved reading.');
-    }
+    const items = await listBookmarks(deviceId);
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(200).json({ items, database: true });
     return;
   }
 
-  if (overLimit(req, deviceId, res)) return;
+  if (await overLimit(req, deviceId, res)) return;
 
   if (isMethod(req, 'DELETE')) {
-    try {
-      const cleared = await deleteBookmarks(deviceId);
-      res.status(200).json({ ok: true, cleared, database: true });
-    } catch (error) {
-      console.error('[bookmarks] clear failed', error);
-      sendError(res, 500, 'Could not clear your bookmarks.');
-    }
+    const cleared = await deleteBookmarks(deviceId);
+    res.status(200).json({ ok: true, cleared, database: true });
     return;
   }
 
@@ -148,11 +142,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     return;
   }
 
-  try {
-    const count = await replaceBookmarks(deviceId, items);
-    res.status(200).json({ ok: true, saved: true, count, database: true });
-  } catch (error) {
-    console.error('[bookmarks] save failed', error);
-    sendError(res, 500, 'Could not save your bookmarks.');
-  }
+  const count = await replaceBookmarks(deviceId, items);
+  res.status(200).json({ ok: true, saved: true, count, database: true });
 }
+
+export default withObservability('bookmarks', handler);

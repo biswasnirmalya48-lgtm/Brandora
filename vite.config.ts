@@ -10,8 +10,16 @@ const API_ENV_KEYS = [
   'AI_BASE_URL',
   'SUPABASE_URL',
   'SUPABASE_SERVICE_ROLE_KEY',
-  'SUPABASE_ANON_KEY',
   'PUBLIC_SITE_URL',
+  'DEVICE_TOKEN_TTL_DAYS',
+  'DEVICE_TOKEN_GRACE_MINUTES',
+  'DB_TIMEOUT_MS',
+  'DB_RETRY_DELAY_MS',
+  'AI_TIMEOUT_MS',
+  'AI_RETRY_DELAY_MS',
+  'AI_MAX_ATTEMPTS',
+  'ERROR_REPORT_WEBHOOK_URL',
+  'LOG_LEVEL',
 ];
 
 /**
@@ -57,6 +65,7 @@ function devApi(): Plugin {
 
           let statusCode = 200;
           let payload: unknown = undefined;
+          const headers = new Map<string, string | number | readonly string[]>();
           const shim = {
             method: req.method,
             url: rawUrl,
@@ -67,7 +76,8 @@ function devApi(): Plugin {
               statusCode = code;
               return shim;
             },
-            setHeader() {
+            setHeader(name: string, value: string | number | readonly string[]) {
+              headers.set(name, value);
               return shim;
             },
             json(data: unknown) {
@@ -99,6 +109,7 @@ function devApi(): Plugin {
               return;
             }
             res.statusCode = statusCode;
+            for (const [name, value] of headers) res.setHeader(name, value);
             res.setHeader('Content-Type', 'application/json; charset=utf-8');
             res.end(typeof payload === 'string' ? payload : JSON.stringify(payload));
           } catch (error) {

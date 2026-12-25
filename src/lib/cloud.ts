@@ -5,6 +5,8 @@ const IDENTITY_KEY = 'brandora.device.v2';
 const OLD_DEVICE_KEY = 'brandora.device.v1';
 const DEVICE_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const TOKEN_PATTERN = /^[A-Za-z0-9_-]{32,128}$/;
+/** Rotate the token when fewer than this many days remain. */
+const ROTATE_WITHIN_DAYS = 7;
 
 export interface ServerStatus {
   ok: boolean;
@@ -37,18 +39,25 @@ export interface HistoryItem {
 export interface DeviceIdentity {
   deviceId: string;
   token: string;
+  /** ISO time when the token stops working. Older stored identities have no value. */
+  expiresAt?: string;
+}
+
+function parseIdentity(parsed: unknown): DeviceIdentity | null {
+  if (!parsed || typeof parsed !== 'object') return null;
+  const { deviceId, token, expiresAt } = parsed as { deviceId?: unknown; token?: unknown; expiresAt?: unknown };
+  if (typeof deviceId !== 'string' || !DEVICE_ID_PATTERN.test(deviceId)) return null;
+  if (typeof token !== 'string' || !TOKEN_PATTERN.test(token)) return null;
+  const identity: DeviceIdentity = { deviceId, token };
+  if (typeof expiresAt === 'string' && Number.isFinite(Date.parse(expiresAt))) identity.expiresAt = expiresAt;
+  return identity;
 }
 
 function readIdentity(): DeviceIdentity | null {
   try {
     const raw = localStorage.getItem(IDENTITY_KEY);
     if (!raw) return null;
-    const parsed: unknown = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object') return null;
-    const { deviceId, token } = parsed as { deviceId?: unknown; token?: unknown };
-    if (typeof deviceId !== 'string' || !DEVICE_ID_PATTERN.test(deviceId)) return null;
-    if (typeof token !== 'string' || !TOKEN_PATTERN.test(token)) return null;
-    return { deviceId, token };
+    return parseIdentity(JSON.parse(raw));
   } catch {
     return null;
   }
@@ -71,19 +80,44 @@ function clearIdentity(): void {
   }
 }
 
+function isIdentityResponse(data: unknown): data is Required<DeviceIdentity> {
+  return parseIdentity(data) !== null && typeof (data as { expiresAt?: unknown }).expiresAt === 'string';
+}
+
+async function readJsonIdentity(response: Response): Promise<DeviceIdentity | null> {
+  if (!response.ok) return null;
+  const contentType = response.headers.get('content-type') ?? '';
+  if (!contentType.includes('application/json')) return null;
+  const data: unknown = await response.json().catch(() => null);
+  return isIdentityResponse(data) ? parseIdentity(data) : null;
+}
+
 async function registerIdentity(): Promise<DeviceIdentity | null> {
   try {
     const response = await fetch('/api/device', {
       method: 'POST',
       headers: { Accept: 'application/json' },
     });
-    if (!response.ok) return null;
-    const contentType = response.headers.get('content-type') ?? '';
-    if (!contentType.includes('application/json')) return null;
-    const data = (await response.json().catch(() => null)) as Partial<DeviceIdentity> | null;
-    if (!data || typeof data.deviceId !== 'string' || !DEVICE_ID_PATTERN.test(data.deviceId)) return null;
-    if (typeof data.token !== 'string' || !TOKEN_PATTERN.test(data.token)) return null;
-    const identity: DeviceIdentity = { deviceId: data.deviceId, token: data.token };
+    const identity = await readJsonIdentity(response);
+    if (identity) writeIdentity(identity);
+    return identity;
+  } catch {
+    return null;
+  }
+}
+
+/** Rotate the current token on the server. Keeps the device id and its saved data. */
+async function rotateIdentity(current: DeviceIdentity): Promise<DeviceIdentity | null> {
+  try {
+    const response = await fetch('/api/device', {
+      method: 'PUT',
+      headers: { Accept: 'application/json', Authorization: `Bearer ${current.token}` },
+    });
+    const identity = await readJsonIdentity(response);
+    if (!identity) return null;
+    const stored = readIdentity();
+    // Another tab may have rotated first. Prefer the token already in storage.
+    if (stored && stored.token !== current.token && stored.deviceId === current.deviceId) return stored;
     writeIdentity(identity);
     return identity;
   } catch {
@@ -91,12 +125,20 @@ async function registerIdentity(): Promise<DeviceIdentity | null> {
   }
 }
 
+function expiresSoon(identity: DeviceIdentity): boolean {
+  if (!identity.expiresAt) return false;
+  const expires = Date.parse(identity.expiresAt);
+  if (!Number.isFinite(expires)) return true;
+  return expires - Date.now() < ROTATE_WITHIN_DAYS * 86_400_000;
+}
+
 let pendingIdentity: Promise<DeviceIdentity | null> | null = null;
 
 /**
  * Get this browser's server-issued identity, or null when the server cannot issue
  * one (static preview, database off, or blocked storage). The browser never
- * chooses the device id; it only keeps the token the server returned.
+ * chooses the device id; it only keeps the token the server returned. A token
+ * that is close to expiry is rotated before it is used.
  */
 export async function getDeviceIdentity(refresh = false): Promise<DeviceIdentity | null> {
   if (refresh) {
@@ -104,7 +146,14 @@ export async function getDeviceIdentity(refresh = false): Promise<DeviceIdentity
     pendingIdentity = null;
   } else {
     const existing = readIdentity();
-    if (existing) return existing;
+    if (existing && !expiresSoon(existing)) return existing;
+    if (existing && expiresSoon(existing)) {
+      const rotated = await rotateIdentity(existing);
+      if (rotated) return rotated;
+      // Rotation failed (offline or expiry already passed). Keep using the stored
+      // token; the server decides, and a 401 triggers a fresh registration.
+      return existing;
+    }
   }
   if (!pendingIdentity) {
     pendingIdentity = registerIdentity().finally(() => {
@@ -119,6 +168,33 @@ export function resetIdentityCache(): void {
   pendingIdentity = null;
 }
 
+/** Ask the server to rotate the token now. */
+export async function rotateDeviceIdentity(): Promise<DeviceIdentity | null> {
+  const current = readIdentity();
+  if (!current) return null;
+  const rotated = await rotateIdentity(current);
+  if (rotated) return rotated;
+  return getDeviceIdentity(true);
+}
+
+/** Revoke this device on the server and forget it locally. */
+export async function revokeDeviceIdentity(): Promise<boolean> {
+  const current = readIdentity();
+  if (!current) return false;
+  try {
+    const response = await fetch('/api/device', {
+      method: 'DELETE',
+      headers: { Accept: 'application/json', Authorization: `Bearer ${current.token}` },
+    });
+    if (!response.ok) return false;
+    clearIdentity();
+    pendingIdentity = null;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function readJson(response: Response): Promise<unknown> {
   const contentType = response.headers.get('content-type') ?? '';
   if (!contentType.includes('application/json')) return Promise.resolve(null);
@@ -129,16 +205,24 @@ function authHeaders(identity: DeviceIdentity, extra: Record<string, string> = {
   return { Accept: 'application/json', ...extra, Authorization: `Bearer ${identity.token}` };
 }
 
-/** Fetch with the device token. A stale token is replaced once and the request is retried. */
+/** Recover from a 401: rotate the token first, then register a new identity if needed. */
+async function recoverIdentity(failed: DeviceIdentity): Promise<DeviceIdentity | null> {
+  const rotated = await rotateIdentity(failed);
+  if (rotated) return rotated;
+  return getDeviceIdentity(true);
+}
+
+/** Fetch with the device token. A stale token is rotated or replaced once and the request is retried. */
 async function authorizedFetch(path: string, init: RequestInit = {}): Promise<Response | null> {
   const first = await getDeviceIdentity();
   if (!first) return null;
   try {
-    let response = await fetch(path, { ...init, headers: authHeaders(first, (init.headers as Record<string, string> | undefined) ?? {}) });
+    const extra = (init.headers as Record<string, string> | undefined) ?? {};
+    let response = await fetch(path, { ...init, headers: authHeaders(first, extra) });
     if (response.status === 401) {
-      const fresh = await getDeviceIdentity(true);
+      const fresh = await recoverIdentity(first);
       if (!fresh) return null;
-      response = await fetch(path, { ...init, headers: authHeaders(fresh, (init.headers as Record<string, string> | undefined) ?? {}) });
+      response = await fetch(path, { ...init, headers: authHeaders(fresh, extra) });
     }
     return response;
   } catch {
@@ -192,7 +276,7 @@ export async function askResearcher(question: string, mode: 'simple' | 'advanced
     };
     let response = await doFetch(identity);
     if (response.status === 401 && identity) {
-      response = await doFetch(await getDeviceIdentity(true));
+      response = await doFetch(await recoverIdentity(identity));
     }
     const data = (await readJson(response)) as
       | { answer?: ResearchAnswer; engine?: string; model?: string; saved?: unknown; error?: string }

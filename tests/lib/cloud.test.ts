@@ -7,6 +7,8 @@ import {
   pullBookmarks,
   pushBookmarks,
   resetIdentityCache,
+  revokeDeviceIdentity,
+  rotateDeviceIdentity,
 } from '../../src/lib/cloud.js';
 import type { Bookmark } from '../../src/lib/settings.js';
 
@@ -28,15 +30,23 @@ function createStorage(): Stored {
 }
 
 const DEVICE_A = '11111111-1111-4111-8111-111111111111';
-const TOKEN_A = 'a'.repeat(43);
 const DEVICE_B = '22222222-2222-4222-8222-222222222222';
+const TOKEN_A = 'a'.repeat(43);
 const TOKEN_B = 'b'.repeat(43);
+const TOKEN_C = 'c'.repeat(43);
+
+const future = (offsetMs = 30 * 86_400_000) => new Date(Date.now() + offsetMs).toISOString();
+const soon = (offsetMs = 2 * 86_400_000) => new Date(Date.now() + offsetMs).toISOString();
 
 function json(data: unknown, status = 200): Response {
   return new Response(JSON.stringify(data), {
     status,
     headers: { 'content-type': 'application/json' },
   });
+}
+
+function identity(deviceId: string, token: string, expiresAt = future()) {
+  return { deviceId, token, expiresAt };
 }
 
 let storage: Stored;
@@ -49,24 +59,28 @@ beforeEach(() => {
 });
 
 describe('device identity on the client', () => {
-  it('registers once and keeps the server-issued token', async () => {
+  it('registers once and keeps the server-issued token and expiry', async () => {
+    const issued = identity(DEVICE_A, TOKEN_A);
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       expect(String(input)).toBe('/api/device');
       expect(init?.method).toBe('POST');
-      return json({ deviceId: DEVICE_A, token: TOKEN_A }, 201);
+      return json(issued, 201);
     });
     vi.stubGlobal('fetch', fetchMock);
 
     const first = await getDeviceIdentity();
     const second = await getDeviceIdentity();
-    expect(first).toEqual({ deviceId: DEVICE_A, token: TOKEN_A });
+    expect(first).toEqual(issued);
     expect(second).toEqual(first);
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(localStorage.getItem('brandora.device.v2')).toContain(TOKEN_A);
   });
 
-  it('rejects a malformed identity from the server', async () => {
+  it('rejects a malformed identity or one without an expiry', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => json({ deviceId: 'not-a-uuid', token: 'short' }, 201)));
+    expect(await getDeviceIdentity()).toBeNull();
+    resetIdentityCache();
+    vi.stubGlobal('fetch', vi.fn(async () => json({ deviceId: DEVICE_A, token: TOKEN_A }, 201)));
     expect(await getDeviceIdentity()).toBeNull();
   });
 
@@ -76,15 +90,76 @@ describe('device identity on the client', () => {
   });
 
   it('drops a stored identity that fails the format check', async () => {
+    const issued = identity(DEVICE_A, TOKEN_A);
     localStorage.setItem('brandora.device.v2', JSON.stringify({ deviceId: 'evil', token: 'x' }));
-    vi.stubGlobal('fetch', vi.fn(async () => json({ deviceId: DEVICE_A, token: TOKEN_A }, 201)));
-    expect(await getDeviceIdentity()).toEqual({ deviceId: DEVICE_A, token: TOKEN_A });
+    vi.stubGlobal('fetch', vi.fn(async () => json(issued, 201)));
+    expect(await getDeviceIdentity()).toEqual(issued);
+  });
+
+  it('rotates a token that is near expiry using PUT and keeps the device id', async () => {
+    const oldIdentity = identity(DEVICE_A, TOKEN_A, soon());
+    localStorage.setItem('brandora.device.v2', JSON.stringify(oldIdentity));
+    const fresh = identity(DEVICE_A, TOKEN_B);
+    const calls: Array<{ url: string; method?: string; auth?: string }> = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const headers = (init?.headers ?? {}) as Record<string, string>;
+        calls.push({ url: String(input), method: init?.method, auth: headers.Authorization });
+        return json(fresh);
+      }),
+    );
+
+    expect(await getDeviceIdentity()).toEqual(fresh);
+    expect(calls).toEqual([{ url: '/api/device', method: 'PUT', auth: `Bearer ${TOKEN_A}` }]);
+    expect(localStorage.getItem('brandora.device.v2')).toContain(TOKEN_B);
+  });
+
+  it('keeps using the stored token when rotation fails offline', async () => {
+    const oldIdentity = identity(DEVICE_A, TOKEN_A, soon());
+    localStorage.setItem('brandora.device.v2', JSON.stringify(oldIdentity));
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('offline'); }));
+    expect(await getDeviceIdentity()).toEqual(oldIdentity);
+  });
+
+  it('rotates explicitly and falls back to a new identity when rotation fails', async () => {
+    localStorage.setItem('brandora.device.v2', JSON.stringify(identity(DEVICE_A, TOKEN_A)));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+        if (init?.method === 'PUT') return json({ error: 'unauthorized' }, 401);
+        return json(identity(DEVICE_B, TOKEN_B), 201);
+      }),
+    );
+    expect(await rotateDeviceIdentity()).toEqual(identity(DEVICE_B, TOKEN_B));
+  });
+
+  it('revokes the device and clears local identity', async () => {
+    localStorage.setItem('brandora.device.v2', JSON.stringify(identity(DEVICE_A, TOKEN_A)));
+    let method = '';
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+        method = String(init?.method);
+        return json({ ok: true, revoked: true });
+      }),
+    );
+    expect(await revokeDeviceIdentity()).toBe(true);
+    expect(method).toBe('DELETE');
+    expect(localStorage.getItem('brandora.device.v2')).toBeNull();
+  });
+
+  it('does not clear local identity when revoke fails', async () => {
+    localStorage.setItem('brandora.device.v2', JSON.stringify(identity(DEVICE_A, TOKEN_A)));
+    vi.stubGlobal('fetch', vi.fn(async () => json({ error: 'down' }, 500)));
+    expect(await revokeDeviceIdentity()).toBe(false);
+    expect(localStorage.getItem('brandora.device.v2')).toContain(TOKEN_A);
   });
 });
 
 describe('bookmark sync requests', () => {
   it('sends the token in the Authorization header and no deviceId', async () => {
-    localStorage.setItem('brandora.device.v2', JSON.stringify({ deviceId: DEVICE_A, token: TOKEN_A }));
+    localStorage.setItem('brandora.device.v2', JSON.stringify(identity(DEVICE_A, TOKEN_A)));
     const calls: Array<{ url: string; init?: RequestInit }> = [];
     vi.stubGlobal(
       'fetch',
@@ -103,7 +178,7 @@ describe('bookmark sync requests', () => {
   });
 
   it('pushes bookmarks with the token and no deviceId in the body', async () => {
-    localStorage.setItem('brandora.device.v2', JSON.stringify({ deviceId: DEVICE_A, token: TOKEN_A }));
+    localStorage.setItem('brandora.device.v2', JSON.stringify(identity(DEVICE_A, TOKEN_A)));
     let captured: { init?: RequestInit } = {};
     vi.stubGlobal(
       'fetch',
@@ -123,7 +198,7 @@ describe('bookmark sync requests', () => {
   });
 
   it('sends DELETE to clear server bookmarks', async () => {
-    localStorage.setItem('brandora.device.v2', JSON.stringify({ deviceId: DEVICE_A, token: TOKEN_A }));
+    localStorage.setItem('brandora.device.v2', JSON.stringify(identity(DEVICE_A, TOKEN_A)));
     let method = '';
     vi.stubGlobal(
       'fetch',
@@ -136,15 +211,17 @@ describe('bookmark sync requests', () => {
     expect(method).toBe('DELETE');
   });
 
-  it('refreshes a stale token after a 401 and retries once', async () => {
-    localStorage.setItem('brandora.device.v2', JSON.stringify({ deviceId: DEVICE_A, token: TOKEN_A }));
+  it('rotates the token on 401, keeps the same device, and retries once', async () => {
+    localStorage.setItem('brandora.device.v2', JSON.stringify(identity(DEVICE_A, TOKEN_A, future(20 * 86_400_000))));
     const authHeaders: string[] = [];
     vi.stubGlobal(
       'fetch',
       vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
         const url = String(input);
-        if (url === '/api/device') return json({ deviceId: DEVICE_B, token: TOKEN_B }, 201);
-        const headers = init?.headers as Record<string, string>;
+        const headers = (init?.headers ?? {}) as Record<string, string>;
+        if (url === '/api/device' && init?.method === 'PUT') {
+          return json(identity(DEVICE_A, TOKEN_B));
+        }
         authHeaders.push(headers.Authorization);
         if (headers.Authorization === `Bearer ${TOKEN_A}`) return json({ error: 'unauthorized' }, 401);
         return json({ items: [], database: true });
@@ -152,11 +229,31 @@ describe('bookmark sync requests', () => {
     );
     expect(await pullBookmarks()).toEqual([]);
     expect(authHeaders).toEqual([`Bearer ${TOKEN_A}`, `Bearer ${TOKEN_B}`]);
+    expect(localStorage.getItem('brandora.device.v2')).toContain(DEVICE_A);
     expect(localStorage.getItem('brandora.device.v2')).toContain(TOKEN_B);
   });
 
+  it('registers a new identity when rotation is rejected after a 401', async () => {
+    localStorage.setItem('brandora.device.v2', JSON.stringify(identity(DEVICE_A, TOKEN_A, future(20 * 86_400_000))));
+    const authHeaders: string[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        if (url === '/api/device' && init?.method === 'PUT') return json({ error: 'expired' }, 401);
+        if (url === '/api/device' && init?.method === 'POST') return json(identity(DEVICE_B, TOKEN_C), 201);
+        authHeaders.push((init?.headers as Record<string, string>).Authorization);
+        if (authHeaders.length === 1) return json({ error: 'expired' }, 401);
+        return json({ items: [], database: true });
+      }),
+    );
+    expect(await pullBookmarks()).toEqual([]);
+    expect(authHeaders).toEqual([`Bearer ${TOKEN_A}`, `Bearer ${TOKEN_C}`]);
+    expect(localStorage.getItem('brandora.device.v2')).toContain(DEVICE_B);
+  });
+
   it('returns null and does not throw when the API is unreachable', async () => {
-    localStorage.setItem('brandora.device.v2', JSON.stringify({ deviceId: DEVICE_A, token: TOKEN_A }));
+    localStorage.setItem('brandora.device.v2', JSON.stringify(identity(DEVICE_A, TOKEN_A)));
     vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('network down'); }));
     expect(await pullBookmarks()).toBeNull();
     expect(await pushBookmarks([])).toBe(false);
@@ -164,7 +261,7 @@ describe('bookmark sync requests', () => {
   });
 
   it('returns empty history for a non-OK or non-JSON response', async () => {
-    localStorage.setItem('brandora.device.v2', JSON.stringify({ deviceId: DEVICE_A, token: TOKEN_A }));
+    localStorage.setItem('brandora.device.v2', JSON.stringify(identity(DEVICE_A, TOKEN_A)));
     vi.stubGlobal('fetch', vi.fn(async () => new Response('<html></html>', { status: 200, headers: { 'content-type': 'text/html' } })));
     expect(await fetchResearchHistory()).toEqual([]);
   });

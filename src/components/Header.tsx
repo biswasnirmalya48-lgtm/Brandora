@@ -46,7 +46,7 @@ export function Header() {
     <>
       <header className="site-header">
         <div className="container site-header__inner">
-          <Link to="/" className="brandmark" aria-label="Brandora — home">
+          <Link to="/" className="brandmark">
             <span className="brandmark__text">
               <span className="brandmark__name">
                 <BrandoraMark className="brandora-mark" />

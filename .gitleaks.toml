@@ -1,0 +1,15 @@
+# Gitleaks configuration for Brandora.
+# Keep the default rule set, and allow fake secrets used only in test fixtures,
+# evaluation data and the empty environment template. Real keys must never be committed.
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Fake tokens in test/eval fixtures and empty placeholders in .env.example"
+paths = [
+  '''^tests/.*''',
+  '''^e2e/.*''',
+  '''^evals/.*''',
+  '''^\.env\.example$''',
+]
