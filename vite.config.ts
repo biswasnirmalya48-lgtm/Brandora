@@ -122,6 +122,22 @@ function devApi(): Plugin {
   };
 }
 
+/**
+ * Reads the baseline security headers from vercel.json. The preview server sends
+ * the same headers as production, so the E2E suite tests the real policy.
+ */
+function securityHeaders(): Record<string, string> {
+  try {
+    const config = JSON.parse(fs.readFileSync(new URL('./vercel.json', import.meta.url), 'utf8')) as {
+      headers?: Array<{ source: string; headers: Array<{ key: string; value: string }> }>;
+    };
+    const baseline = config.headers?.find((entry) => entry.source === '/(.*)')?.headers ?? [];
+    return Object.fromEntries(baseline.map((header) => [header.key, header.value]));
+  } catch {
+    return {};
+  }
+}
+
 export default defineConfig(({ mode }) => {
   // Make the server keys from `.env` visible to process.env for the local API routes.
   const env = loadEnv(mode, process.cwd(), '');
@@ -132,6 +148,6 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [react(), devApi()],
     server: { host: '127.0.0.1', port: 5173 },
-    preview: { host: '127.0.0.1', port: 4173 },
+    preview: { host: '127.0.0.1', port: 4173, headers: securityHeaders() },
   };
 });

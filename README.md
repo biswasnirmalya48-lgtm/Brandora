@@ -107,7 +107,7 @@ All routes return JSON. Unsupported methods return `405` with an `Allow` header.
 
 - Rate limits are enforced on the server in `api/_lib/rateLimit.ts`. Requests are counted by the client IP address and, when a token is valid, by the authenticated device.
 - With Supabase configured, the counters live in the `rate_limits` table and are updated atomically by the `check_rate_limit` SQL function, so every serverless instance shares the same window. Bucket keys store only a SHA-256 prefix, not plain IP addresses.
-- Limits: research 20 requests per minute per IP and per device; bookmarks 60 per minute per IP and 30 per minute per device; device registration 10 per hour per IP; token rotation 20 per hour per device; revocation 10 per hour per device. A device can save up to 60 research questions per 24 hours (database count).
+- Limits: research 20 requests per minute per IP and per device; bookmarks 60 per minute per IP and 30 per minute per device; device registration 10 per hour per IP; token rotation 20 per hour per device; revocation 10 per hour per device. A device can save up to 60 research questions per 24 hours (database count). If the database cannot verify that quota, the request fails safe to an archive-only answer with no AI rewrite and no save.
 - Throttled requests get `429` with a `Retry-After` header.
 - If the database is disabled or the rate-limit RPC fails, the server falls back to a per-instance in-memory limiter and logs `rate_limit_fallback`. This fallback is approximate and is only for degraded operation or local runs.
 - Every route works without keys: without a Groq key the Researcher uses the archive engine only, and without Supabase keys bookmarks stay in the browser.

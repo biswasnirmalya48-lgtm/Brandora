@@ -122,6 +122,16 @@ details.
 - `Referrer-Policy: strict-origin-when-cross-origin`
 - `Permissions-Policy: camera=(), microphone=(), geolocation=()`
 - `Strict-Transport-Security: max-age=31536000; includeSubDomains`
+- `Content-Security-Policy: default-src 'self'; script-src 'self'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; style-src-elem 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; media-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; manifest-src 'self'; worker-src 'self'; upgrade-insecure-requests`
+
+The policy allows scripts, stylesheets, fonts, images and API calls from Brandora's
+own origin only. Inline scripts and inline event handlers are blocked. The
+`style-src` value still permits `'unsafe-inline'` because React and Framer Motion
+set `style` attributes for progress bars, font samples and image aspect ratios;
+`style-src-elem 'self'` blocks inline `<style>` elements. The Vite preview server
+reads these headers from `vercel.json`, so the Playwright security tests check
+the production policy and fail if any page triggers a CSP violation or an inline
+script runs.
 
 ### Secrets and keys
 
@@ -156,6 +166,10 @@ details.
 - Provider calls use a timeout (`AI_TIMEOUT_MS`, max 28 s) and limited retries
   (`AI_MAX_ATTEMPTS`, max 3) so a slow provider cannot hold a function open. An
   unavailable model also falls back to the archive answer.
+- The daily research quota (60 saved questions per 24 hours per device) fails
+  safe. If the database cannot verify the quota or the device token lookup fails,
+  the request gets the grounded archive answer only: no AI rewrite and no save.
+  A database outage therefore never grants unlimited AI usage.
 
 ### Monitoring, backup and recovery
 
