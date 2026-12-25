@@ -124,14 +124,15 @@ describe('device identity on the client', () => {
 
   it('rotates explicitly and falls back to a new identity when rotation fails', async () => {
     localStorage.setItem('brandora.device.v2', JSON.stringify(identity(DEVICE_A, TOKEN_A)));
+    const fresh = identity(DEVICE_B, TOKEN_B);
     vi.stubGlobal(
       'fetch',
       vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
         if (init?.method === 'PUT') return json({ error: 'unauthorized' }, 401);
-        return json(identity(DEVICE_B, TOKEN_B), 201);
+        return json(fresh, 201);
       }),
     );
-    expect(await rotateDeviceIdentity()).toEqual(identity(DEVICE_B, TOKEN_B));
+    expect(await rotateDeviceIdentity()).toEqual(fresh);
   });
 
   it('revokes the device and clears local identity', async () => {
