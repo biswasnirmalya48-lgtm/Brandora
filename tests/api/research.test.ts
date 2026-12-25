@@ -226,6 +226,35 @@ describe('POST /api/research', () => {
     expect(mocks.saveResearch).not.toHaveBeenCalled();
   });
 
+  it('fails safe to an archive-only answer when the daily quota check fails', async () => {
+    aiMocks.aiEnabled = true;
+    mocks.countRecentResearch.mockRejectedValue(new Error('db down'));
+    const res = await invoke(researchHandler, {
+      method: 'POST',
+      headers: bearer(ALICE_TOKEN),
+      body: { question: 'Why did Kodak fail?' },
+    });
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ engine: 'archive', saved: null });
+    expect(res.headers['cache-control']).toBe('no-store');
+    expect(aiMocks.aiRewrite).not.toHaveBeenCalled();
+    expect(mocks.saveResearch).not.toHaveBeenCalled();
+  });
+
+  it('fails safe to an archive-only answer when the token lookup is unavailable', async () => {
+    aiMocks.aiEnabled = true;
+    mocks.findDeviceByTokenHash.mockRejectedValue(new Error('db down'));
+    const res = await invoke(researchHandler, {
+      method: 'POST',
+      headers: bearer(ALICE_TOKEN),
+      body: { question: 'Why did Kodak fail?' },
+    });
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ engine: 'archive', saved: null });
+    expect(aiMocks.aiRewrite).not.toHaveBeenCalled();
+    expect(mocks.saveResearch).not.toHaveBeenCalled();
+  });
+
   it('still answers when saving fails', async () => {
     mocks.saveResearch.mockRejectedValue(new Error('db write failed'));
     const res = await invoke(researchHandler, {

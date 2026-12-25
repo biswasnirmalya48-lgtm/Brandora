@@ -85,6 +85,7 @@ The app is built to keep working when an external service fails.
 | Supabase missing | Bookmarks stay in the browser; saved banner explains sync is off; device registration returns 503 | No database call |
 | Supabase down or slow | Saved reading sync pauses; browser keeps local bookmarks; device/rotate/revoke return 503; `/api/status` shows `databaseOk: false` | DB calls time out at `DB_TIMEOUT_MS`; reads retry once; route logs show `request_complete` with 5xx/4xx status; rate limiting falls back to the in-memory limiter and logs `rate_limit_fallback` (approximate per instance) |
 | Database rate-limit call fails | Requests still limited per instance | In-memory fallback for the same rule |
+| Research daily quota check or token lookup fails | Grounded archive answer only; no AI rewrite and no saved history for that request | Fails safe: skips the AI call and the save, logs `research_daily_limit_check_failed` or `auth_unavailable_anonymous_answer` with `degraded: "archive-only"` |
 | Vercel function crash | Safe JSON 500 with a request id, no stack trace | Error reported to logs and optional webhook |
 
 Rate limiting uses the shared Postgres table when the database is on, so limits

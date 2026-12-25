@@ -97,12 +97,18 @@ async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
   // Optional identity. A missing token gives an answer without saving it. A token
   // that is present but invalid is rejected so a stale identity is noticed fast.
   let deviceId: string | null = null;
+  // Safe degraded mode. When the database cannot prove the daily quota (token
+  // lookup or quota count fails), the request still gets the grounded archive
+  // answer, but no AI rewrite and no save. A database failure can then never
+  // grant unlimited AI usage. Anonymous requests keep the IP rate limit.
+  let quotaDegraded = false;
   if (dbEnabled && readBearerToken(req) !== null) {
     const auth = await authenticateDevice(req);
     if (auth.ok) {
       deviceId = auth.deviceId;
     } else if (auth.reason === 'unavailable') {
-      logEvent('warn', 'auth_unavailable_anonymous_answer');
+      quotaDegraded = true;
+      logEvent('warn', 'auth_unavailable_anonymous_answer', { degraded: 'archive-only' });
     } else {
       sendAuthFailure(res, auth);
       return;
@@ -122,8 +128,10 @@ async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
         return;
       }
     } catch (error) {
+      quotaDegraded = true;
       logEvent('warn', 'research_daily_limit_check_failed', {
         errorName: error instanceof Error ? error.name : 'Error',
+        degraded: 'archive-only',
       });
     }
   }
@@ -134,9 +142,10 @@ async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
   let engine: 'ai' | 'archive' = 'archive';
   let model: string | undefined;
 
-  // Step 2: when configured, let the AI rewrite the explanation from the archive context.
-  // A missing key or any AI failure falls back to the archive answer.
-  if (aiEnabled) {
+  // Step 2: when configured and the quota is verified, let the AI rewrite the
+  // explanation from the archive context. A missing key or any AI failure falls
+  // back to the archive answer.
+  if (aiEnabled && !quotaDegraded) {
     try {
       const result = await aiRewrite(question, mode, base);
       if (result) {
@@ -152,9 +161,10 @@ async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
     }
   }
 
-  // Step 3: save the question and answer for this device, when the database is configured.
+  // Step 3: save the question and answer for this device, when the database is
+  // configured and the daily quota was verified.
   let saved: { id: number; createdAt: string } | null = null;
-  if (deviceId && dbEnabled) {
+  if (deviceId && dbEnabled && !quotaDegraded) {
     try {
       saved = await saveResearch(deviceId, question, mode, engine, answer);
     } catch (error) {
