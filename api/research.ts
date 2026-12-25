@@ -1,37 +1,80 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { answerQuestion, type AnswerMode, type ResearchAnswer } from '../src/lib/researcher.js';
-import { cleanDeviceId, isMethod, parseBody, sendError, single } from './_lib/http.js';
+import { authenticateDevice } from './_lib/auth.js';
+import {
+  clientIp,
+  isMethod,
+  methodNotAllowed,
+  parseObjectBody,
+  readBearerToken,
+  sendError,
+  single,
+} from './_lib/http.js';
 import { countRecentResearch, dbEnabled, listResearch, saveResearch } from './_lib/db.js';
 import { aiEnabled, aiRewrite } from './_lib/ai.js';
+import { researchDeviceLimiter, researchLimiter, sendRateLimited } from './_lib/rateLimit.js';
 
 interface ResearchBody {
   question?: unknown;
   mode?: unknown;
-  deviceId?: unknown;
 }
 
 const DAILY_LIMIT = 60;
+const QUESTION_MAX = 500;
+
+/** Clamp the history limit from the query string. */
+function historyLimit(value: string): number {
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed)) return 12;
+  return Math.max(1, Math.min(50, Math.trunc(parsed)));
+}
 
 /**
- * GET  /api/research?deviceId=...   → recent questions saved for this device
- * POST /api/research { question, mode, deviceId }
+ * GET  /api/research?limit=12 → recent questions for the authenticated device
+ * POST /api/research { question, mode }
  *      → grounded answer. The archive engine always builds the verified facts,
  *        sources and links. When the AI key is set, the language model rewrites
- *        the explanation from that same archive context.
+ *        the explanation from that same archive context. A valid bearer token
+ *        saves the question for that device; without one the answer is not saved.
+ *
+ * Identity comes only from the Authorization header. Any deviceId in the body
+ * or query is ignored, and rate limits use the server-seen IP address and the
+ * authenticated device, so changing a browser id does not reset them.
  */
 export default async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
+  if (!isMethod(req, 'GET') && !isMethod(req, 'POST')) {
+    methodNotAllowed(res, ['GET', 'POST']);
+    return;
+  }
+
+  const ipDecision = researchLimiter.check(`ip:${clientIp(req)}`);
+  if (!ipDecision.allowed) {
+    sendRateLimited(res, ipDecision, 'Too many requests. Please wait a moment and try again.');
+    return;
+  }
+
   if (isMethod(req, 'GET')) {
-    const deviceId = cleanDeviceId(single(req.query.deviceId));
-    if (!deviceId) {
-      sendError(res, 400, 'A valid deviceId is required.');
-      return;
-    }
     if (!dbEnabled) {
       res.status(200).json({ items: [], database: false });
       return;
     }
+    const auth = await authenticateDevice(req);
+    if (!auth.ok) {
+      if (auth.reason === 'unavailable') {
+        sendError(res, 503, 'Could not check this device. Please try again.');
+        return;
+      }
+      sendError(res, 401, 'A valid device token is required.');
+      return;
+    }
+    const deviceDecision = researchDeviceLimiter.check(`device:${auth.deviceId}`);
+    if (!deviceDecision.allowed) {
+      sendRateLimited(res, deviceDecision, 'Too many requests. Please wait a moment and try again.');
+      return;
+    }
     try {
-      const items = await listResearch(deviceId, Number(single(req.query.limit)) || 12);
+      const items = await listResearch(auth.deviceId, historyLimit(single(req.query.limit)));
+      res.setHeader('Cache-Control', 'no-store');
       res.status(200).json({ items, database: true });
     } catch (error) {
       console.error('[research] history failed', error);
@@ -40,21 +83,38 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     return;
   }
 
-  if (!isMethod(req, 'POST')) {
-    sendError(res, 405, 'Method not allowed');
-    return;
-  }
-
-  const body = parseBody<ResearchBody>(req) ?? {};
-  const question = typeof body.question === 'string' ? body.question.replace(/\s+/g, ' ').trim().slice(0, 500) : '';
+  const body = parseObjectBody<ResearchBody>(req);
+  const rawQuestion = typeof body.question === 'string' ? body.question.replace(/\s+/g, ' ').trim() : '';
+  const question = rawQuestion.slice(0, QUESTION_MAX);
   if (question.length < 2) {
     sendError(res, 400, 'Ask a question first.');
     return;
   }
+  if (body.mode !== undefined && body.mode !== 'simple' && body.mode !== 'advanced') {
+    sendError(res, 400, 'mode must be simple or advanced.');
+    return;
+  }
   const mode: AnswerMode = body.mode === 'advanced' ? 'advanced' : 'simple';
-  const deviceId = cleanDeviceId(body.deviceId);
 
-  if (deviceId && dbEnabled) {
+  // Optional identity. A missing token gives an answer without saving it. A token
+  // that is present but invalid is rejected so a stale identity is noticed fast.
+  let deviceId: string | null = null;
+  if (dbEnabled && readBearerToken(req) !== null) {
+    const auth = await authenticateDevice(req);
+    if (auth.ok) {
+      deviceId = auth.deviceId;
+    } else if (auth.reason !== 'unavailable') {
+      sendError(res, 401, 'A valid device token is required.');
+      return;
+    }
+  }
+
+  if (deviceId) {
+    const deviceDecision = researchDeviceLimiter.check(`device:${deviceId}`);
+    if (!deviceDecision.allowed) {
+      sendRateLimited(res, deviceDecision, 'Too many requests. Please wait a moment and try again.');
+      return;
+    }
     try {
       const used = await countRecentResearch(deviceId);
       if (used >= DAILY_LIMIT) {
@@ -92,5 +152,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     }
   }
 
+  res.setHeader('Cache-Control', 'no-store');
   res.status(200).json({ answer, engine, model, saved });
 }

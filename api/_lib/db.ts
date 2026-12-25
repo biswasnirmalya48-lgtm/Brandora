@@ -20,6 +20,24 @@ function fail(context: string, error: { message?: string } | null): never {
   throw new Error(`[db] ${context}: ${error?.message ?? 'unknown error'}`);
 }
 
+/** Store a new device identity. Only the hash of the device token is kept. */
+export async function registerDevice(deviceId: string, tokenHash: string): Promise<void> {
+  const { error } = await requireClient().from('devices').insert({ device_id: deviceId, token_hash: tokenHash });
+  if (error) fail('register device', error);
+}
+
+/** Find the device that owns a token hash. */
+export async function findDeviceByTokenHash(tokenHash: string): Promise<{ id: string } | null> {
+  const { data, error } = await requireClient()
+    .from('devices')
+    .select('device_id')
+    .eq('token_hash', tokenHash)
+    .maybeSingle();
+  if (error) fail('find device', error);
+  if (!data) return null;
+  return { id: (data as { device_id: string }).device_id };
+}
+
 export interface StoredBookmark {
   id: string;
   kind: string;
@@ -57,6 +75,16 @@ export async function listBookmarks(deviceId: string): Promise<StoredBookmark[]>
     image: row.image ?? undefined,
     savedAt: Number(row.saved_at),
   }));
+}
+
+/** Remove every bookmark for one device and return how many rows were removed. */
+export async function deleteBookmarks(deviceId: string): Promise<number> {
+  const { count, error } = await requireClient()
+    .from('bookmarks')
+    .delete({ count: 'exact' })
+    .eq('device_id', deviceId);
+  if (error) fail('delete bookmarks', error);
+  return Number(count ?? 0);
 }
 
 /** Replace the whole saved list for one device. */
@@ -150,8 +178,10 @@ export async function listResearch(deviceId: string, limit = 12): Promise<SavedR
 export async function pingDatabase(): Promise<boolean> {
   if (!supabase) return false;
   try {
-    const { error } = await supabase.from('bookmarks').select('device_id', { head: true }).limit(1);
-    return !error;
+    const bookmarks = await supabase.from('bookmarks').select('device_id', { head: true }).limit(1);
+    if (bookmarks.error) return false;
+    const devices = await supabase.from('devices').select('device_id', { head: true }).limit(1);
+    return !devices.error;
   } catch {
     return false;
   }
