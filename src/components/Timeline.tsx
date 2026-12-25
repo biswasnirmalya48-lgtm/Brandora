@@ -189,10 +189,10 @@ export function Timeline({ events, showFilters = true, showBrand = false, brandS
                       onClick={() => toggle(event.id)}
                       aria-expanded={isOpen}
                       aria-controls={`${event.id}-detail`}
-                      aria-label={`${isOpen ? 'Hide' : 'Show'} details for ${event.year}: ${event.title}`}
                     >
                       <span className="tl-year__num">{event.year}</span>
                       {sub && <span className="tl-year__sub">{sub}</span>}
+                      <span className="sr-only">{isOpen ? 'Hide details' : 'Show details'}</span>
                     </button>
                   </div>
 

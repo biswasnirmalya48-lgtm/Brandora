@@ -1,18 +1,21 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { answerQuestion, type AnswerMode, type ResearchAnswer } from '../src/lib/researcher.js';
-import { authenticateDevice } from './_lib/auth.js';
+import { authenticateDevice, sendAuthFailure } from './_lib/auth.js';
 import {
   clientIp,
   isMethod,
   methodNotAllowed,
   parseObjectBody,
   readBearerToken,
+  rejectCrossOrigin,
+  rejectTooLarge,
   sendError,
   single,
 } from './_lib/http.js';
 import { countRecentResearch, dbEnabled, listResearch, saveResearch } from './_lib/db.js';
 import { aiEnabled, aiRewrite } from './_lib/ai.js';
-import { researchDeviceLimiter, researchLimiter, sendRateLimited } from './_lib/rateLimit.js';
+import { logEvent, withObservability } from './_lib/observability.js';
+import { RATE_RULES, enforceRateLimit, sendRateLimited } from './_lib/rateLimit.js';
 
 interface ResearchBody {
   question?: unknown;
@@ -39,15 +42,19 @@ function historyLimit(value: string): number {
  *
  * Identity comes only from the Authorization header. Any deviceId in the body
  * or query is ignored, and rate limits use the server-seen IP address and the
- * authenticated device, so changing a browser id does not reset them.
+ * authenticated device through the shared Postgres counter.
  */
-export default async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
+async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
   if (!isMethod(req, 'GET') && !isMethod(req, 'POST')) {
     methodNotAllowed(res, ['GET', 'POST']);
     return;
   }
+  if (isMethod(req, 'POST')) {
+    if (rejectCrossOrigin(req, res)) return;
+    if (rejectTooLarge(req, res)) return;
+  }
 
-  const ipDecision = researchLimiter.check(`ip:${clientIp(req)}`);
+  const ipDecision = await enforceRateLimit(RATE_RULES.researchIp, `ip:${clientIp(req)}`);
   if (!ipDecision.allowed) {
     sendRateLimited(res, ipDecision, 'Too many requests. Please wait a moment and try again.');
     return;
@@ -60,26 +67,17 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     }
     const auth = await authenticateDevice(req);
     if (!auth.ok) {
-      if (auth.reason === 'unavailable') {
-        sendError(res, 503, 'Could not check this device. Please try again.');
-        return;
-      }
-      sendError(res, 401, 'A valid device token is required.');
+      sendAuthFailure(res, auth);
       return;
     }
-    const deviceDecision = researchDeviceLimiter.check(`device:${auth.deviceId}`);
+    const deviceDecision = await enforceRateLimit(RATE_RULES.researchDevice, `device:${auth.deviceId}`);
     if (!deviceDecision.allowed) {
       sendRateLimited(res, deviceDecision, 'Too many requests. Please wait a moment and try again.');
       return;
     }
-    try {
-      const items = await listResearch(auth.deviceId, historyLimit(single(req.query.limit)));
-      res.setHeader('Cache-Control', 'no-store');
-      res.status(200).json({ items, database: true });
-    } catch (error) {
-      console.error('[research] history failed', error);
-      sendError(res, 500, 'Could not load your recent questions.');
-    }
+    const items = await listResearch(auth.deviceId, historyLimit(single(req.query.limit)));
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(200).json({ items, database: true });
     return;
   }
 
@@ -103,14 +101,16 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     const auth = await authenticateDevice(req);
     if (auth.ok) {
       deviceId = auth.deviceId;
-    } else if (auth.reason !== 'unavailable') {
-      sendError(res, 401, 'A valid device token is required.');
+    } else if (auth.reason === 'unavailable') {
+      logEvent('warn', 'auth_unavailable_anonymous_answer');
+    } else {
+      sendAuthFailure(res, auth);
       return;
     }
   }
 
   if (deviceId) {
-    const deviceDecision = researchDeviceLimiter.check(`device:${deviceId}`);
+    const deviceDecision = await enforceRateLimit(RATE_RULES.researchDevice, `device:${deviceId}`);
     if (!deviceDecision.allowed) {
       sendRateLimited(res, deviceDecision, 'Too many requests. Please wait a moment and try again.');
       return;
@@ -122,7 +122,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
         return;
       }
     } catch (error) {
-      console.error('[research] rate check failed', error);
+      logEvent('warn', 'research_daily_limit_check_failed', {
+        errorName: error instanceof Error ? error.name : 'Error',
+      });
     }
   }
 
@@ -133,12 +135,20 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
   let model: string | undefined;
 
   // Step 2: when configured, let the AI rewrite the explanation from the archive context.
+  // A missing key or any AI failure falls back to the archive answer.
   if (aiEnabled) {
-    const result = await aiRewrite(question, mode, base);
-    if (result) {
-      answer = result.answer;
-      engine = 'ai';
-      model = result.model;
+    try {
+      const result = await aiRewrite(question, mode, base);
+      if (result) {
+        answer = result.answer;
+        engine = 'ai';
+        model = result.model;
+      }
+    } catch (error) {
+      // Degraded mode: any AI failure keeps the grounded archive answer.
+      logEvent('warn', 'ai_rewrite_threw', {
+        errorName: error instanceof Error ? error.name : 'Error',
+      });
     }
   }
 
@@ -148,10 +158,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     try {
       saved = await saveResearch(deviceId, question, mode, engine, answer);
     } catch (error) {
-      console.error('[research] save failed', error);
+      logEvent('warn', 'research_save_failed', {
+        errorName: error instanceof Error ? error.name : 'Error',
+      });
     }
   }
 
   res.setHeader('Cache-Control', 'no-store');
   res.status(200).json({ answer, engine, model, saved });
 }
+
+export default withObservability('research', handler);

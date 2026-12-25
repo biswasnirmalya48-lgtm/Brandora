@@ -12,9 +12,11 @@
     "images:fetch": "node scripts/fetch-images.mjs",
     "images:optimize": "node scripts/optimize-images.mjs",
     "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "test:e2e:install": "playwright install chromium"
+    "test:e2e:install": "playwright install chromium",
+    "eval:ai": "vitest run tests/evals/research.eval.test.ts"
   },
   "dependencies": {
     "@fontsource/cormorant-garamond": "^5.3.1",
@@ -27,12 +29,14 @@
     "react-router-dom": "^7.18.8"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vercel/node": "^42.0.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "@vitest/coverage-v8": "^5.1.2",
     "sharp": "^0.35.6",
     "typescript": "^7.1.2",
     "vite": "^8.4.4",

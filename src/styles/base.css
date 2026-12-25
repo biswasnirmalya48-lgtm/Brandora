@@ -10,10 +10,11 @@
   --paper: #fbf8f2;
   --sand: #ede4d5;
   --ink: #29251f;
-  --ink-2: #71695d;
-  --ink-3: #8d8476;
+  --ink-2: #62594c;
+  /* Slightly darker than before so small muted text passes WCAG AA (4.5:1) on paper and sand. */
+  --ink-3: #6b6356;
   --gold: #a88a52;
-  --gold-deep: #836739;
+  --gold-deep: #755c33;
   --gold-soft: #cdb481;
   --gold-wash: rgba(168, 138, 82, 0.14);
   --dark: #25231f;

@@ -389,13 +389,15 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1rem 1.5rem;
   margin-bottom: 1.8rem;
+  list-style: none;
+  padding: 0;
 }
 
 .brand-lessons__item {
   display: flex;
 }
 
-.brand-lessons__item li {
+.brand-lessons__card {
   display: flex;
   align-items: flex-start;
   gap: 1rem;
