@@ -20,8 +20,9 @@ Migrations are forward-only and idempotent. Apply them in file-name order.
 | 1 | `supabase/migrations/0001_baseline.sql` | Creates `devices`, `bookmarks`, `research_queries`, indexes, RLS and grants. Safe on an existing database. |
 | 2 | `supabase/migrations/0002_device_token_lifecycle.sql` | Adds `token_expires_at`, `previous_token_hash`, `previous_token_expires_at`, `rotated_at`, `revoked_at`, `last_seen_at`. Creates `rotate_device_token`, `revoke_device` and `purge_inactive_devices`. Gives existing devices a 30-day expiry from `created_at`. |
 | 3 | `supabase/migrations/0003_distributed_rate_limits.sql` | Creates `rate_limits` and the atomic `check_rate_limit` function. |
+| 4 | `supabase/migrations/0004_atomic_research_quota.sql` | Adds a per-device advisory lock and a `BEFORE INSERT` trigger so the 24-hour research quota cannot be bypassed by concurrent requests. |
 
-`supabase/schema.sql` is the concatenation of `0001` through `0003`, for a fresh
+`supabase/schema.sql` is the concatenation of `0001` through `0004`, for a fresh
 project that installs everything in one step.
 
 ### Before you migrate
@@ -47,8 +48,8 @@ project that installs everything in one step.
 1. Open the project at <https://supabase.com/dashboard>.
 2. Go to **SQL Editor → New query**.
 3. Paste `supabase/migrations/0001_baseline.sql`, then press **Run**.
-4. Repeat for `0002_device_token_lifecycle.sql` and
-   `0003_distributed_rate_limits.sql`.
+4. Repeat for `0002_device_token_lifecycle.sql`,
+   `0003_distributed_rate_limits.sql` and `0004_atomic_research_quota.sql`.
 5. For a brand-new project you can instead paste the whole `supabase/schema.sql`
    once.
 
@@ -70,7 +71,8 @@ where pronamespace = 'public'::regnamespace
     'rotate_device_token',
     'revoke_device',
     'purge_inactive_devices',
-    'check_rate_limit'
+    'check_rate_limit',
+    'enforce_research_quota'
   )
 order by proname;
 
