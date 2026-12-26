@@ -62,7 +62,7 @@ e2e/                   Playwright journeys, accessibility, performance and secur
 evals/                 AI evaluation question set
 docs/                  DATABASE.md (migrations, backup, restore) and OPERATIONS.md
 supabase/
-  migrations/          Versioned, idempotent SQL migrations 0001 → 0003
+  migrations/          Versioned, idempotent SQL migrations 0001 → 0004
   schema.sql           Full schema (concatenation of the migrations)
 src/
   components/          Header, Footer, cards, search, timeline, reveal, modal...
@@ -200,7 +200,7 @@ Done:
 
 Still to do:
 
-- [ ] Apply migrations `0001`–`0003` to the live Supabase project and deploy this hardening release
+- [ ] Apply migrations `0001`–`0004` to the live Supabase project and deploy this hardening release
 - [ ] Add screenshots to this README
 - [ ] Founder photos: 29 of 58 founders have a photo; the rest show an initial placeholder
 - [ ] More content: only 9 brands are in the archive; add more journeys, stories and objects
