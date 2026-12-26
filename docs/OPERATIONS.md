@@ -6,7 +6,7 @@ monitoring for Brandora. For schema changes and backups see
 
 ## Deploy checklist
 
-1. **Database first.** Apply missing migrations in order (`0001` → `0003`) in the
+1. **Database first.** Apply missing migrations in order (`0001` → `0004`) in the
    Supabase SQL Editor. Take a backup first. See `docs/DATABASE.md`.
 2. **Environment variables.** Set these in Vercel → Settings → Environment
    Variables (Production and Preview as needed):
