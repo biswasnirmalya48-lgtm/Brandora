@@ -54,7 +54,10 @@ function cleanBookmarks(value: unknown): StoredBookmark[] | null {
       title,
       subtitle: typeof item.subtitle === 'string' ? item.subtitle.trim().slice(0, 240) : undefined,
       path,
-      image: typeof item.image === 'string' && !/[\u0000-\u001f]/.test(item.image) ? item.image.trim().slice(0, 300) : undefined,
+      image:
+        typeof item.image === 'string' && /^[A-Za-z0-9._:-]{1,120}$/.test(item.image.trim())
+          ? item.image.trim()
+          : undefined,
       savedAt:
         typeof item.savedAt === 'number' && Number.isFinite(item.savedAt) && item.savedAt > 0
           ? Math.min(Math.trunc(item.savedAt), 8_640_000_000_000_000)

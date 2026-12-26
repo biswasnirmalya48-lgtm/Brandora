@@ -237,3 +237,44 @@ $$;
 
 REVOKE ALL ON FUNCTION public.check_rate_limit(TEXT, INTEGER, INTEGER) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.check_rate_limit(TEXT, INTEGER, INTEGER) TO service_role;
+
+-- ---------------------------------------------------------------------------
+-- 0004_atomic_research_quota.sql
+-- ---------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.enforce_research_quota()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_count INTEGER;
+  v_limit INTEGER := 60;
+BEGIN
+  PERFORM pg_advisory_xact_lock(hashtext(NEW.device_id)::bigint);
+
+  SELECT count(*) INTO v_count
+  FROM public.research_queries
+  WHERE device_id = NEW.device_id
+    AND created_at >= NOW() - INTERVAL '24 hours';
+
+  IF v_count >= v_limit THEN
+    RAISE EXCEPTION 'research quota exceeded for device %', NEW.device_id
+      USING ERRCODE = 'P0001';
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.enforce_research_quota() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.enforce_research_quota() TO service_role;
+
+DROP TRIGGER IF EXISTS research_quota_guard ON public.research_queries;
+CREATE TRIGGER research_quota_guard
+  BEFORE INSERT ON public.research_queries
+  FOR EACH ROW
+  EXECUTE FUNCTION public.enforce_research_quota();
+
+CREATE INDEX IF NOT EXISTS research_queries_device_time
+  ON public.research_queries (device_id, created_at DESC);
